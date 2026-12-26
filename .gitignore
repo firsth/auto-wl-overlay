@@ -1,0 +1,17 @@
+# kisisel ayarlar (OBS sifresi) ve kayitli skor / ogretilen ekranlar
+config.json
+data/
+web/logo.png
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# .NET derleme ciktilari
+launcher/bin/
+launcher/obj/
+launcher/app.zip
+WLOverlay.exe
+*.user

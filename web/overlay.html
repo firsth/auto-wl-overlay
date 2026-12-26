@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>WL Overlay</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;800&display=swap" rel="stylesheet">
+<style>
+  html,body{margin:0;padding:0;background:transparent;overflow:hidden}
+  #stage{position:relative;width:800px;height:180px;transform-origin:0 0;font-family:"Poppins","Segoe UI",Arial,sans-serif}
+  .layer{position:absolute;left:0;top:0;width:800px;height:180px}
+  /* bar geometry: top y=40, bottom y=140, edges slanted "\" */
+  .barclip{clip-path:polygon(34px 40px,746px 40px,771px 140px,59px 140px)}
+  .panel{opacity:0}
+  #pWin{clip-path:polygon(34px 40px,400px 40px,400px 140px,59px 140px);
+        background:linear-gradient(90deg,#14f08a 0%,#0cc46c 35%,#0a8f4f 70%,rgba(8,90,50,0) 100%)}
+  #pLoss{clip-path:polygon(400px 40px,746px 40px,771px 140px,400px 140px);
+        background:linear-gradient(270deg,#ff2a2a 0%,#d41414 35%,#9c0c0c 70%,rgba(90,8,8,0) 100%)}
+  .shine{position:absolute;top:30px;width:120px;height:120px;left:-160px;
+         background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.55),rgba(255,255,255,0));
+         transform:skewX(-14deg);mix-blend-mode:screen}
+  .slot{position:absolute;top:40px;height:100px;width:250px;display:flex;align-items:center;justify-content:center}
+  #sW{left:110px} #sL{left:440px}
+  .val,.word{position:absolute;color:#fff;line-height:1;white-space:nowrap}
+  .val{font-weight:600;font-size:74px;text-shadow:0 2px 6px rgba(0,0,0,.6)}
+  .word{font-weight:800;font-size:54px;letter-spacing:-1px;opacity:0;text-shadow:0 2px 8px rgba(0,0,0,.45)}
+  #sW .word{right:30px} #sL .word{left:30px}
+  .spark{position:absolute;width:4px;height:4px;border-radius:50%;background:#fff;box-shadow:0 0 6px 1px rgba(255,255,255,.8);opacity:0;
+         animation:tw 3s ease-in-out infinite}
+  @keyframes tw{0%,100%{opacity:0;transform:scale(.4)}50%{opacity:.9;transform:scale(1)}}
+  #shieldWrap{position:absolute;left:325px;top:0;width:150px;height:180px;perspective:600px}
+  #shield{width:150px;height:180px;transform-style:preserve-3d;filter:drop-shadow(0 4px 6px rgba(0,0,0,.6))}
+  #shield svg,#shield img{width:150px;height:180px;display:block}
+  #dots{position:absolute;top:150px;left:0;width:800px;display:none;justify-content:center;gap:6px}
+  #dots i{width:14px;height:6px;border-radius:2px;background:rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.35)}
+  #dots i.win{background:#14f08a;border-color:#14f08a;box-shadow:0 0 6px #14f08a}
+  #dots i.loss{background:#ff2a2a;border-color:#ff2a2a;box-shadow:0 0 6px #ff2a2a}
+</style>
+</head>
+<body>
+<div id="stage">
+  <!-- bar background + lattice + edge lines -->
+  <svg class="layer" viewBox="0 0 800 180" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <pattern id="tri" x="34" y="40" width="160" height="100" patternUnits="userSpaceOnUse">
+        <path d="M0 0 L80 100 L160 0 M0 50 H160" stroke="rgba(255,255,255,.17)" stroke-width="1.2" fill="none"/>
+      </pattern>
+      <filter id="eg" x="-100%" y="-20%" width="300%" height="140%">
+        <feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+    </defs>
+    <polygon points="34,40 746,40 771,140 59,140" fill="rgba(4,6,10,.80)"/>
+    <polygon points="34,40 746,40 771,140 59,140" fill="url(#tri)"/>
+    <line x1="34" y1="40" x2="59" y2="140" stroke="#14e07a" stroke-width="5" filter="url(#eg)"/>
+    <line x1="746" y1="40" x2="771" y2="140" stroke="#e01212" stroke-width="5" filter="url(#eg)"/>
+  </svg>
+
+  <div class="layer panel" id="pWin"><div class="shine"></div></div>
+  <div class="layer panel" id="pLoss"><div class="shine"></div></div>
+  <!-- lattice also on top of colored panels -->
+  <svg class="layer" viewBox="0 0 800 180" style="pointer-events:none">
+    <polygon points="34,40 746,40 771,140 59,140" fill="url(#tri)" opacity=".6"/>
+  </svg>
+  <div class="layer barclip" id="sparks"></div>
+
+  <div class="slot" id="sW"><span class="val" id="w">0</span><span class="word">WIN</span></div>
+  <div class="slot" id="sL"><span class="val" id="l">0</span><span class="word">LOSS</span></div>
+
+  <div id="shieldWrap"><div id="shield">
+    <svg viewBox="0 0 150 180" xmlns="http://www.w3.org/2000/svg" id="shieldSvg">
+      <defs>
+        <linearGradient id="red" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#f0504a"/><stop offset=".5" stop-color="#d02626"/><stop offset=".5" stop-color="#b81c1f"/><stop offset="1" stop-color="#8e1016"/>
+        </linearGradient>
+        <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#fbf0c8"/><stop offset=".3" stop-color="#e2c27a"/><stop offset=".65" stop-color="#b48a45"/><stop offset="1" stop-color="#7a5a2a"/>
+        </linearGradient>
+        <linearGradient id="goldS" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#fff6da"/><stop offset=".45" stop-color="#d9b46a"/><stop offset="1" stop-color="#8a6630"/>
+        </linearGradient>
+      </defs>
+      <!-- laurel -->
+      <g fill="url(#gold)" stroke="#6d4f22" stroke-width=".5">
+        <g id="leafL">
+          <ellipse cx="28" cy="120" rx="5" ry="10" transform="rotate(-35 28 120)"/>
+          <ellipse cx="34" cy="134" rx="5" ry="10" transform="rotate(-50 34 134)"/>
+          <ellipse cx="44" cy="146" rx="5" ry="10" transform="rotate(-62 44 146)"/>
+          <ellipse cx="56" cy="155" rx="5" ry="10" transform="rotate(-75 56 155)"/>
+          <ellipse cx="68" cy="161" rx="4.5" ry="9" transform="rotate(-85 68 161)"/>
+        </g>
+        <use href="#leafL" transform="translate(150 0) scale(-1 1)"/>
+      </g>
+      <!-- top ornament -->
+      <g fill="url(#goldS)" stroke="#6d4f22" stroke-width=".6">
+        <path d="M75 2 L82 18 L75 28 L68 18 Z"/>
+        <path d="M54 14 L70 22 L66 28 L52 20 Z"/>
+        <path d="M96 14 L80 22 L84 28 L98 20 Z"/>
+      </g>
+      <!-- shield body -->
+      <path d="M75 20 L128 34 L128 92 C128 128 104 148 75 162 C46 148 22 128 22 92 L22 34 Z" fill="url(#gold)"/>
+      <path d="M75 25 L123 38 L123 92 C123 125 101 143 75 156 C49 143 27 125 27 92 L27 38 Z" fill="#7d1015"/>
+      <path d="M75 29 L119 41 L119 92 C119 122 99 139 75 151 C51 139 31 122 31 92 L31 41 Z" fill="url(#red)"/>
+      <path d="M75 35 L113 45 L113 92 C113 118 96 133 75 144 C54 133 37 118 37 92 L37 45 Z" fill="none" stroke="#f3b0a0" stroke-opacity=".45" stroke-width="1.2"/>
+      <!-- emblem: crown -->
+      <g id="emblem" transform="translate(75 92)" fill="url(#goldS)" stroke="#6d4f22" stroke-width=".8">
+        <path d="M-28 12 L-32 -16 L-15 -2 L0 -24 L15 -2 L32 -16 L28 12 Z"/>
+        <rect x="-29" y="15" width="58" height="9" rx="2"/>
+        <circle cx="-32" cy="-19" r="4"/><circle cx="0" cy="-28" r="4.4"/><circle cx="32" cy="-19" r="4"/>
+        <circle cx="0" cy="4" r="3.6" fill="#b81c1f" stroke="#fff3d0"/>
+      </g>
+    </svg>
+  </div></div>
+  <div id="dots"></div>
+</div>
+
+<script>
+const P = new URLSearchParams(location.search);
+document.getElementById("stage").style.transform = `scale(${parseFloat(P.get("scale")||"1")})`;
+const $ = id => document.getElementById(id);
+
+// optional custom logo: web/logo.png
+(function(){ const img = new Image(); img.onload = () => { $("shield").innerHTML = ""; $("shield").appendChild(img); };
+  img.src = "/logo.png?" + Date.now(); })();
+
+// sparkles
+for (let i = 0; i < 26; i++) {
+  const s = document.createElement("i"); s.className = "spark";
+  const x = 60 + Math.random() * 690; if (x > 315 && x < 485) { i--; continue; }
+  s.style.left = x + "px"; s.style.top = (48 + Math.random() * 84) + "px";
+  const k = .5 + Math.random() * .8; s.style.width = s.style.height = (4 * k) + "px";
+  s.style.animationDelay = (-Math.random() * 3) + "s"; s.style.animationDuration = (2 + Math.random() * 3) + "s";
+  $("sparks").appendChild(s);
+}
+const showDots = P.get("dots") === "1";
+if (showDots) { $("dots").style.display = "flex"; for (let i = 0; i < 15; i++) $("dots").appendChild(document.createElement("i")); }
+
+const E = "cubic-bezier(.2,.8,.2,1)";
+function A(el, kf, opt){ return el.animate(kf, Object.assign({fill:"forwards"}, opt)).finished; }
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+async function play(kind, newVal){
+  const win = kind === "win";
+  const panel = $(win ? "pWin" : "pLoss"), slot = $(win ? "sW" : "sL");
+  const val = slot.querySelector(".val"), word = slot.querySelector(".word"), shine = panel.querySelector(".shine");
+  const dir = win ? -1 : 1;           // panel grows away from the shield
+  [panel, val, word, shine, $("shield")].forEach(el => el.getAnimations().forEach(a => a.cancel()));
+  // 1) shield spins + panel sweeps in
+  A($("shield"), [{transform:"rotateY(0deg)"},{transform:"rotateY(360deg)"}], {duration:900, easing:E, fill:"none"});
+  A(panel, [{opacity:1, clipPath: win ? "polygon(400px 40px,400px 40px,400px 140px,400px 140px)" : "polygon(400px 40px,400px 40px,400px 140px,400px 140px)"},
+            {opacity:1, clipPath: getComputedStyle(panel).clipPath}], {duration:450, easing:E});
+  A(shine, win ? [{left:"420px"},{left:"-160px"}] : [{left:"240px"},{left:"820px"}], {duration:700, delay:250, easing:"ease-in-out"});
+  // 2) number out, WIN/LOSS in
+  A(val, [{opacity:1, transform:"scale(1)"},{opacity:0, transform:"scale(.6)"}], {duration:200, delay:150});
+  await A(word, [{opacity:0, transform:`translateX(${dir*60}px)`, filter:"blur(8px)"},
+                 {opacity:1, transform:"translateX(0)", filter:"blur(0)"}], {duration:420, delay:250, easing:E});
+  // 3) hold, colour settles darker
+  A(panel, [{opacity:1},{opacity:.55}], {duration:1400, easing:"ease-out"});
+  await wait(1500);
+  // 4) panel fades, word blurs away
+  A(panel, [{opacity:.55},{opacity:0}], {duration:500});
+  await A(word, [{opacity:1, transform:"translateX(0)", filter:"blur(0)"},
+                 {opacity:0, transform:`translateX(${dir*90}px)`, filter:"blur(10px)"}], {duration:500, easing:"ease-in"});
+  // 5) new number pops in
+  val.textContent = newVal;
+  await A(val, [{opacity:0, transform:"scale(1.5)", filter:"blur(4px)"},{opacity:1, transform:"scale(1)", filter:"blur(0)"}], {duration:450, easing:E});
+}
+
+let shown = null, queue = Promise.resolve(), busy = 0;
+function render(s){
+  if (showDots) [...$("dots").children].forEach((d,i)=>{ d.className = s.seq[i] || ""; });
+  if (!shown) { $("w").textContent = s.wins; $("l").textContent = s.losses; shown = {wins:s.wins, losses:s.losses}; return; }
+  const dw = s.wins - shown.wins, dl = s.losses - shown.losses;
+  if (!dw && !dl) return;
+  const prev = shown; shown = {wins:s.wins, losses:s.losses};
+  busy++;
+  queue = queue.then(async () => {
+    if (dw === 1 && dl === 0) await play("win", s.wins);
+    else if (dl === 1 && dw === 0) await play("loss", s.losses);
+    else { // reset / undo / manual set: quiet update
+      for (const [id,v] of [["w",s.wins],["l",s.losses]]) {
+        const el = $(id); if (el.textContent == v) continue;
+        await A(el, [{opacity:1},{opacity:0}], {duration:150}); el.textContent = v;
+        await A(el, [{opacity:0},{opacity:1}], {duration:200});
+      }
+    }
+  }).finally(() => busy--);
+}
+async function tick(){
+  try { const r = await fetch("/api/state", {cache:"no-store"}); render(await r.json()); } catch(e) {}
+}
+tick(); setInterval(tick, 500);
+
+// test: overlay?test=win  or ?test=loss  (OBS'te animasyonu denemek icin)
+if (P.get("test")) setTimeout(() => play(P.get("test"), (parseInt($(P.get("test")==="win"?"w":"l").textContent)||0)+1), 1200);
+</script>
+</body>
+</html>
