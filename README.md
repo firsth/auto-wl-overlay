@@ -26,6 +26,7 @@
 - [Overlay seçenekleri](#overlay-seçenekleri)
 - [Stream Deck ve kısayollar](#stream-deck-ve-kısayollar)
 - [Gelişmiş: maç sonu ekranını öğreterek sayma](#gelişmiş-maç-sonu-ekranını-öğreterek-sayma)
+- [Güncellemeler](#güncellemeler)
 - [Sorun giderme](#sorun-giderme)
 - [Kaynaktan derleme](#kaynaktan-derleme)
 - [Proje yapısı](#proje-yapısı)
@@ -41,6 +42,7 @@
 - **Elle kontrol:** +WIN, +LOSS, geri al, sıfırla ve elle ayarla butonları OBS içinde bir dock olarak durur.
 - **15 maç sınırı:** 15 maç dolunca yeni sonuç eklenmez.
 - **Kolay kurulum:** Tek bir `WLOverlay.exe`. Python yoksa kendisi kurar, gereken her şeyi ilerleme çubuğuyla indirir.
+- **Otomatik güncelleme kontrolü:** Yeni sürüm yayınlanınca uygulama açılışta sorar, onaylarsan kendini günceller.
 - **Ek OBS eklentisi gerekmez:** OBS 28 ve sonrasında hazır gelen OBS WebSocket kullanılır.
 
 <p align="center">
@@ -162,6 +164,23 @@ Skoru maç biter bitmez arttırmak istersen panelin **Gelişmiş** bölümünü 
 
 WIN / LOSS çubukları anlık benzerliği gösterir. Beyaz çizgi eşiktir. Bir sonuç sayıldıktan sonra ekran kapanana ve 90 saniye geçene kadar tekrar sayılmaz. Champions okuması zaten doğru sayıyı sonradan eşitlediği için iki yöntem birlikte sorunsuz çalışır.
 
+## Güncellemeler
+Uygulama her açılışta (v1.1.0 ve sonrası) bu deponun [Releases](../../releases) sayfasındaki son sürümü kontrol eder. Daha yeni bir sürüm varsa şu pencere açılır:
+
+- **Şimdi güncelle:** Yeni exe ilerleme çubuğuyla indirilir, eskisinin yerine konur ve uygulama kendiliğinden yeniden başlar. Ayarların ve skorun korunur.
+- **Daha sonra:** Bir sonraki açılışta tekrar sorar.
+- **Bu sürümü atla:** O sürüm için bir daha sormaz (daha yeni bir sürüm çıkınca yine sorar).
+
+Elle kontrol etmek için pencerenin sağ üstündeki **Güncellemeleri denetle** bağlantısını ya da sistem tepsisi menüsünü kullanabilirsin.
+
+> v1.0.0 kullanıyorsan bu özellik sende yok. Bir kereliğine yeni sürümü [Releases](../../releases) sayfasından indirip eskisinin yerine koyman yeterli. Sonraki güncellemeleri uygulama kendisi bulur.
+
+### Yeni sürüm yayınlamak (geliştirici için)
+1. Değişiklikleri `main` dalına gönder.
+2. GitHub'da **Releases → Draft a new release** aç, `v1.2.0` gibi yeni bir etiket oluştur (önceki sürümden büyük olmalı) ve **Publish release**'e bas.
+3. GitHub Actions exe'yi etiketteki sürüm numarasıyla derler ve sürüme `WLOverlay.exe` olarak ekler (birkaç dakika sürer).
+4. Kullanıcıların uygulaması bir sonraki açılışta yeni sürümü görür.
+
 ## Sorun giderme
 | Belirti | Çözüm |
 |---|---|
@@ -180,7 +199,7 @@ WIN / LOSS çubukları anlık benzerliği gösterir. Beyaz çizgi eşiktir. Bir 
 bash launcher/build.sh      # çıktı: ./WLOverlay.exe
 ```
 
-`main` dalına yapılan her push'ta GitHub Actions exe'yi derler ve *Artifacts* olarak ekler. `v1.0.0` gibi bir etiket (tag) gönderildiğinde exe otomatik olarak bir Release'e eklenir.
+`main` dalına yapılan her push'ta GitHub Actions exe'yi derler ve *Artifacts* olarak ekler. Bir Release yayınlandığında exe, etiketteki sürüm numarasıyla derlenip o sürüme otomatik eklenir.
 
 Sunucuyu Python ile doğrudan çalıştırmak için:
 

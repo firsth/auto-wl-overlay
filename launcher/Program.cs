@@ -20,10 +20,15 @@ namespace WLOverlay
     static class Program
     {
         [STAThread]
-        static void Main()
+        static void Main(string[] args)
         {
-            using (var mutex = new Mutex(true, "WLOverlay_SingleInstance_v1", out bool created))
+            bool updated = args.Contains("--updated");
+            try { var old = Application.ExecutablePath + ".old"; if (File.Exists(old)) File.Delete(old); } catch { }
+            using (var mutex = new Mutex(false, "WLOverlay_SingleInstance_v1"))
             {
+                bool created;
+                try { created = mutex.WaitOne(updated ? 20000 : 0); }
+                catch (AbandonedMutexException) { created = true; }
                 if (!created)
                 {
                     MessageBox.Show("Weekend League Overlay zaten çalışıyor.\nSistem tepsisindeki simgesine çift tıklayarak açabilirsin.",
@@ -33,7 +38,8 @@ namespace WLOverlay
                 ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072; // TLS 1.2
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
-                Application.Run(new MainForm());
+                Application.Run(new MainForm(updated));
+                try { mutex.ReleaseMutex(); } catch { }
             }
         }
     }
@@ -171,6 +177,139 @@ namespace WLOverlay
         }
     }
 
+    class ReleaseInfo { public Version Version; public string Tag, Notes, PageUrl, ExeUrl; public long ExeSize; }
+
+    static class Updater
+    {
+        public const string Repo = "firsth/auto-wl-overlay";
+        public static readonly string SkipFile = Path.Combine(Paths.Root, "skip_version.txt");
+
+        public static Version Current
+        {
+            get { var v = typeof(Updater).Assembly.GetName().Version; return new Version(v.Major, v.Minor, Math.Max(0, v.Build)); }
+        }
+
+        public static Version Parse(string tag)
+        {
+            var m = Regex.Match(tag ?? "", @"(\d+)(?:\.(\d+))?(?:\.(\d+))?");
+            if (!m.Success) return null;
+            int g(int i) => m.Groups[i].Success ? int.Parse(m.Groups[i].Value) : 0;
+            return new Version(g(1), g(2), g(3));
+        }
+
+        public static async Task<ReleaseInfo> Latest()
+        {
+            using (var wc = new WebClient())
+            {
+                wc.Headers[HttpRequestHeader.UserAgent] = "WLOverlay-Updater/" + Current;
+                wc.Headers[HttpRequestHeader.Accept] = "application/vnd.github+json";
+                wc.Encoding = Encoding.UTF8;
+                var json = await wc.DownloadStringTaskAsync($"https://api.github.com/repos/{Repo}/releases/latest");
+                var ser = new System.Web.Script.Serialization.JavaScriptSerializer();
+                var d = ser.Deserialize<Dictionary<string, object>>(json);
+                var info = new ReleaseInfo
+                {
+                    Tag = d.TryGetValue("tag_name", out var t) ? t as string : null,
+                    Notes = d.TryGetValue("body", out var b) ? b as string : "",
+                    PageUrl = d.TryGetValue("html_url", out var h) ? h as string : $"https://github.com/{Repo}/releases/latest",
+                };
+                info.Version = Parse(info.Tag);
+                if (d.TryGetValue("assets", out var a) && a is System.Collections.ArrayList list)
+                    foreach (var o in list)
+                        if (o is Dictionary<string, object> asset && (asset["name"] as string ?? "").EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+                        {
+                            info.ExeUrl = asset["browser_download_url"] as string;
+                            info.ExeSize = Convert.ToInt64(asset["size"]);
+                            break;
+                        }
+                return info;
+            }
+        }
+
+        public static bool IsSkipped(Version v)
+        {
+            try { return File.Exists(SkipFile) && File.ReadAllText(SkipFile).Trim() == v.ToString(); } catch { return false; }
+        }
+        public static void Skip(Version v) { try { Directory.CreateDirectory(Paths.Root); File.WriteAllText(SkipFile, v.ToString()); } catch { } }
+    }
+
+    class UpdateForm : Form
+    {
+        readonly ReleaseInfo rel;
+        ProgressBar bar; Label status; Button now, later, skip;
+        public string DownloadedExe;
+
+        public UpdateForm(ReleaseInfo rel, Icon icon)
+        {
+            this.rel = rel;
+            Text = "Güncelleme mevcut";
+            AutoScaleMode = AutoScaleMode.Dpi; AutoScaleDimensions = new SizeF(96f, 96f);
+            ClientSize = new Size(480, 330); FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = MinimizeBox = false;
+            StartPosition = FormStartPosition.CenterParent; BackColor = Theme.Bg; ForeColor = Theme.Text; Font = Theme.Body;
+            if (icon != null) Icon = icon;
+            var h = new Label { Text = "Yeni bir sürüm var!", Font = new Font("Segoe UI Semibold", 13f), ForeColor = Theme.Gold, AutoSize = true, Location = new Point(18, 14) };
+            var v = new Label { Text = $"v{rel.Version} yayınlandı. Sende v{Updater.Current} var. İndirmek ister misin?", AutoSize = false, Size = new Size(444, 40), Location = new Point(18, 46) };
+            var notes = new TextBox { Text = (rel.Notes ?? "").Replace("\r\n", "\n").Replace("\n", "\r\n"), Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical,
+                Location = new Point(18, 88), Size = new Size(444, 130), BackColor = Theme.Card, ForeColor = Theme.Text, BorderStyle = BorderStyle.FixedSingle };
+            bar = new ProgressBar { Location = new Point(18, 228), Size = new Size(444, 16), Maximum = 1000, Visible = false };
+            status = new Label { Text = "", AutoSize = false, Size = new Size(444, 20), Location = new Point(18, 248), ForeColor = Theme.Muted, Font = Theme.Small };
+            now = Btn("Şimdi güncelle", Theme.Green, 150); now.Location = new Point(312, 280);
+            later = Btn("Daha sonra", Theme.Line, 110); later.Location = new Point(196, 280);
+            skip = Btn("Bu sürümü atla", Theme.Line, 130); skip.Location = new Point(18, 280);
+            now.Click += async (s, e) => await DoUpdate();
+            later.Click += (s, e) => { DialogResult = DialogResult.Cancel; Close(); };
+            skip.Click += (s, e) => { Updater.Skip(rel.Version); DialogResult = DialogResult.Ignore; Close(); };
+            Controls.AddRange(new Control[] { h, v, notes, bar, status, now, later, skip });
+            AcceptButton = now; CancelButton = later;
+        }
+
+        static Button Btn(string text, Color border, int w)
+        {
+            var b = new Button { Text = text, Width = w, Height = 34, FlatStyle = FlatStyle.Flat, BackColor = Theme.Card, ForeColor = Theme.Text, Cursor = Cursors.Hand };
+            b.FlatAppearance.BorderColor = border; b.FlatAppearance.MouseOverBackColor = Theme.Line;
+            return b;
+        }
+
+        async Task DoUpdate()
+        {
+            if (string.IsNullOrEmpty(rel.ExeUrl))
+            {
+                try { Process.Start(new ProcessStartInfo(rel.PageUrl) { UseShellExecute = true }); } catch { }
+                DialogResult = DialogResult.Cancel; Close(); return;
+            }
+            now.Enabled = later.Enabled = skip.Enabled = false; bar.Visible = true;
+            var target = Application.ExecutablePath + ".new";
+            try
+            {
+                using (var wc = new WebClient())
+                {
+                    wc.Headers[HttpRequestHeader.UserAgent] = "WLOverlay-Updater/" + Updater.Current;
+                    wc.DownloadProgressChanged += (s, e) =>
+                    {
+                        double total = e.TotalBytesToReceive > 0 ? e.TotalBytesToReceive : Math.Max(1, rel.ExeSize);
+                        bar.Value = Math.Min(1000, (int)(1000.0 * e.BytesReceived / total));
+                        status.Text = $"İndiriliyor… {e.BytesReceived / 1024} / {total / 1024:0} KB";
+                    };
+                    await wc.DownloadFileTaskAsync(new Uri(rel.ExeUrl), target);
+                }
+                var head = new byte[2];
+                using (var f = File.OpenRead(target)) f.Read(head, 0, 2);
+                if (head[0] != (byte)'M' || head[1] != (byte)'Z' || new FileInfo(target).Length < 50000)
+                    throw new Exception("İndirilen dosya geçerli bir exe değil.");
+                DownloadedExe = target;
+                status.Text = "İndirildi, uygulama yeniden başlatılıyor…";
+                DialogResult = DialogResult.OK; Close();
+            }
+            catch (Exception ex)
+            {
+                try { File.Delete(target); } catch { }
+                status.Text = "Güncelleme indirilemedi: " + ex.Message; status.ForeColor = Theme.Red;
+                bar.Visible = false; now.Enabled = later.Enabled = skip.Enabled = true;
+                now.Text = "Sayfayı aç"; now.Click += (s, e) => { try { Process.Start(new ProcessStartInfo(rel.PageUrl) { UseShellExecute = true }); } catch { } };
+            }
+        }
+    }
+
     class MainForm : Form
     {
         // shared
@@ -186,9 +325,13 @@ namespace WLOverlay
         // run view
         Process server; Label statusDot; TextBox overlayBox, panelBox; int port = 8765;
 
-        public MainForm()
+        readonly bool justUpdated;
+        bool updateDialogOpen;
+
+        public MainForm(bool updated = false)
         {
-            Text = "Weekend League Overlay";
+            justUpdated = updated;
+            Text = "Weekend League Overlay v" + Updater.Current;
             AutoScaleMode = AutoScaleMode.Dpi; AutoScaleDimensions = new SizeF(96f, 96f);
             ClientSize = new Size(640, 470); MinimumSize = new Size(560, 420);
             BackColor = Theme.Bg; ForeColor = Theme.Text; Font = Theme.Body;
@@ -200,13 +343,18 @@ namespace WLOverlay
             if (appIcon != null) pic.Image = new Icon(appIcon, 64, 64).ToBitmap();
             title = new Label { Text = "Weekend League Overlay", Font = Theme.H1, ForeColor = Theme.Gold, AutoSize = true, Location = new Point(76, 12) };
             subtitle = new Label { Text = "Hazırlanıyor…", ForeColor = Theme.Muted, AutoSize = true, Location = new Point(78, 44) };
-            header.Controls.AddRange(new Control[] { pic, title, subtitle });
+            var ver = new Label { Text = "v" + Updater.Current, ForeColor = Theme.Muted, Font = Theme.Small, AutoSize = true, Anchor = AnchorStyles.Top | AnchorStyles.Right };
+            var chk = new LinkLabel { Text = "Güncellemeleri denetle", AutoSize = true, LinkColor = Theme.Gold, ActiveLinkColor = Theme.Gold, Font = Theme.Small, Anchor = AnchorStyles.Top | AnchorStyles.Right };
+            ver.Location = new Point(640 - 20 - 50, 16); chk.Location = new Point(640 - 20 - 136, 38);
+            chk.LinkClicked += async (s, e) => await CheckForUpdate(true);
+            header.Controls.AddRange(new Control[] { pic, title, subtitle, ver, chk });
             body = new Panel { Dock = DockStyle.Fill, Padding = new Padding(20) };
             Controls.Add(body); Controls.Add(header);
 
             tray = new NotifyIcon { Icon = appIcon ?? SystemIcons.Application, Text = "Weekend League Overlay", Visible = true };
             var menu = new ContextMenuStrip();
             menu.Items.Add("Göster", null, (s, e) => RestoreFromTray());
+            menu.Items.Add("Güncellemeleri denetle", null, async (s, e) => { RestoreFromTray(); await CheckForUpdate(true); });
             menu.Items.Add("Kontrol panelini aç", null, (s, e) => OpenUrl($"http://localhost:{port}/panel"));
             menu.Items.Add("Overlay linkini kopyala", null, (s, e) => Clipboard.SetText($"http://localhost:{port}/overlay"));
             menu.Items.Add(new ToolStripSeparator());
@@ -222,7 +370,12 @@ namespace WLOverlay
                     if (!balloonShown) { tray.ShowBalloonTip(3000, "Weekend League Overlay", "Arka planda çalışmaya devam ediyor. Açmak için simgeye çift tıkla.", ToolTipIcon.Info); balloonShown = true; }
                 }
             };
-            Shown += async (s, e) => await StartFlow();
+            Shown += async (s, e) =>
+            {
+                if (justUpdated) tray.ShowBalloonTip(3000, "Weekend League Overlay", "v" + Updater.Current + " sürümüne güncellendi.", ToolTipIcon.Info);
+                var _ = Task.Delay(4000).ContinueWith(t => UI(async () => await CheckForUpdate(false)));
+                await StartFlow();
+            };
         }
 
         void RestoreFromTray() { Show(); WindowState = FormWindowState.Normal; Activate(); }
@@ -232,6 +385,61 @@ namespace WLOverlay
             StopServer();
             tray.Visible = false;
             base.OnFormClosing(e);
+        }
+
+        // ------------------------------------------------------------ updates
+        async Task CheckForUpdate(bool manual)
+        {
+            if (updateDialogOpen) return;
+            ReleaseInfo rel;
+            try { rel = await Updater.Latest(); }
+            catch (Exception ex)
+            {
+                Log("Güncelleme kontrolü yapılamadı: " + ex.Message);
+                if (manual) MessageBox.Show(this, "Güncelleme kontrolü yapılamadı. İnternet bağlantını kontrol et.", "Güncelleme", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            if (rel?.Version == null || rel.Version <= Updater.Current)
+            {
+                if (manual) MessageBox.Show(this, $"En güncel sürümü kullanıyorsun (v{Updater.Current}).", "Güncelleme", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            if (!manual && Updater.IsSkipped(rel.Version)) return;
+            Log($"Yeni sürüm bulundu: v{rel.Version}");
+            if (!Visible) RestoreFromTray();
+            updateDialogOpen = true;
+            using (var f = new UpdateForm(rel, appIcon))
+            {
+                var res = f.ShowDialog(this);
+                updateDialogOpen = false;
+                if (res == DialogResult.OK && f.DownloadedExe != null) ApplyUpdate(f.DownloadedExe, rel);
+            }
+        }
+
+        void ApplyUpdate(string newExe, ReleaseInfo rel)
+        {
+            var exe = Application.ExecutablePath;
+            var old = exe + ".old";
+            try
+            {
+                if (File.Exists(old)) File.Delete(old);
+                File.Move(exe, old);          // çalışan exe yeniden adlandırılabilir
+                File.Move(newExe, exe);
+            }
+            catch (Exception ex)
+            {
+                Log("Güncelleme uygulanamadı: " + ex.Message);
+                try { if (!File.Exists(exe) && File.Exists(old)) File.Move(old, exe); } catch { }
+                MessageBox.Show(this, "Güncelleme uygulanamadı (" + ex.Message + ").\nYeni sürümü sürüm sayfasından elle indirebilirsin.",
+                    "Güncelleme", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                OpenUrl(rel.PageUrl);
+                return;
+            }
+            StopServer();
+            try { Process.Start(new ProcessStartInfo(exe, "--updated") { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(exe) }); } catch { }
+            exiting = true;
+            tray.Visible = false;
+            Application.Exit();
         }
 
         // ------------------------------------------------------------ helpers
@@ -561,7 +769,7 @@ namespace WLOverlay
         void StopServer()
         {
             exiting = true;
-            try { if (server != null && !server.HasExited) server.Kill(); } catch { }
+            try { if (server != null && !server.HasExited) { server.Kill(); server.WaitForExit(3000); } } catch { }
             server = null;
         }
 
