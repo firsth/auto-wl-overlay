@@ -175,6 +175,8 @@ def public_state():
                 "played": state["wins"] + state["losses"],
                 "seq": [h["r"] for h in state["history"]],
                 "reasons": [h.get("reason") for h in state["history"]],
+                "times": [(h.get("t") or "")[11:16] for h in state["history"]],
+                "sources": [h.get("src") or "" for h in state["history"]],
                 "dc": sum(1 for h in state["history"] if h.get("reason") == "dc"),
                 "cheat": sum(1 for h in state["history"] if h.get("reason") == "cheat"),
                 "updated": state["updated"]}

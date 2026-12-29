@@ -6,7 +6,8 @@
 
 <p align="center">
   EA SPORTS FC yayınları için <b>Weekend League (FUT Champions)</b> galibiyet / mağlubiyet sayacı.<br>
-  Skoru oyun ekranından <b>otomatik</b> okur, OBS'te animasyonlu bir overlay olarak gösterir.
+  Skoru oyun ekranından <b>otomatik</b> okur, OBS'te animasyonlu bir overlay olarak gösterir.<br>
+  <sub>Geliştiren: <a href="https://github.com/firsth">firsth</a></sub>
 </p>
 
 <p align="center">
@@ -110,10 +111,10 @@ Panel OBS'in içinde bir pencere olarak açılır. İstersen normal bir tarayıc
 1. Kontrol panelinde **Ayarlar**'ı aç, OBS WebSocket şifresini yaz ve **Kaydet**'e bas. Üstte **● OBS bağlı** yazmalı.
 2. **Oyun kaynağı** listesinden capture kartını veya oyun yakalama kaynağını seç.
 3. Oyunda **Champions** menüsünü aç.
-4. Birkaç saniye içinde panelde *"Panel konumu biliniyor"* ve *"Son okuma: 1 – 0 · kalan 14"* gibi bir satır görünür. Bu kadar.
+4. Birkaç saniye içinde panelin sağındaki **Otomatik okuma** bölümünde *"Champions paneli izleniyor"* ve *"Son okuma 20:15: 1–0, kalan 14"* gibi bir satır görünür. Bu kadar.
 
 <p align="center">
-  <img src="docs/panel.png" width="520" alt="Kontrol paneli">
+  <img src="docs/panel-acik.png" width="720" alt="Kontrol paneli (açık tema)">
 </p>
 
 **İpuçları**
@@ -122,23 +123,28 @@ Panel OBS'in içinde bir pencere olarak açılır. İstersen normal bir tarayıc
 - Yayının ortasında başladıysan ve Champions menüsüne henüz dönmediysen skoru **Elle ayarla** ile girebilirsin. İlk menü dönüşünde otomatik okuma zaten doğrusunu yazar.
 
 ## Kontrol paneli
+Panel üç bölümden oluşur: solda menü, ortada skor ve maç geçmişi, sağda otomatik okuma. OBS dock'u gibi dar bir pencerede bölümler alt alta dizilir.
+
+**Açık / koyu tema:** Sol alttaki **Açık · Koyu** düğmesiyle değiştirilir, seçim hatırlanır.
+
+<p align="center"><img src="docs/panel-koyu.png" width="720" alt="Kontrol paneli (koyu tema)"></p>
+
 | Buton | Ne yapar |
 |---|---|
-| **+ WIN / + LOSS** | Skoru elle 1 arttırır (overlay animasyonu oynar). |
+| **+ Galibiyet / + Mağlubiyet** | Skoru elle 1 arttırır (overlay animasyonu oynar). |
 | **Geri al** | Son eklenen sonucu geri alır. |
-| **Yeni hafta (sıfırla)** | Skoru 0-0 yapar. Yanlışlıkla basılmasın diye iki kez basmak gerekir. |
-| **Elle ayarla** | Galibiyet ve yenilgi sayısını direkt yazarsın (örn. 6-2). |
-| **Maç geçmişi** | 15 maçın listesi. Bir yenilgiye tıklayınca Normal → DC → Hile arasında değişir. |
-| **Son yenilgi: DC / Hile / Normal** | En son yenilgiyi hızlıca işaretler. |
-| **Champions ekranından oku** | Otomatik okumayı açar / kapatır. |
+| **•••** | Skoru elle ayarlama (örn. 6-2) ve son yenilgiyi hızlıca DC / Hile / Normal yapma. |
+| **Maç geçmişi** | 15 maçın tablosu: sonuç, etiket, saat ve kaynak (Elle / Champions / Maç sonu). Yenilgilerin **Sebep** kutusundan Normal, DC veya Hile seçilir. |
+| **Otomatik okuma · Açık** | Champions ekranından okumayı açar / kapatır. |
 | **Paneli yeniden ara** | Kayıtlı panel konumunu silip ekranı baştan tarar. |
-| **Ayarlar** | OBS bağlantısı ve gelişmiş eşik değerleri. |
+| **Yeni haftayı başlat** | Skoru 0-0 yapar. Yanlışlıkla basılmasın diye iki kez basmak gerekir. |
+| **Gelişmiş / Ayarlar** | Maç sonu ekranını öğretme, OBS bağlantısı ve eşik değerleri. |
 
 ## DC ve hile yenilgileri
 Bazen maç elinde olmayan bir sebeple kaybedilir: internet kopar (**DC**) ya da rakip **hile** yapar. Bu yenilgiler yine yenilgi olarak sayılır (oyun da öyle sayar) ama işaretleyebilirsin:
 
 1. Panelde **Maç geçmişi** kartına git.
-2. En son yenilgi içinse **Son yenilgi: DC** veya **Son yenilgi: Hile** butonuna bas. Daha eski bir yenilgi için geçmişteki kırmızı kutuya tıkla. Her tıklama Normal → DC → Hile arasında değiştirir.
+2. Yenilginin satırındaki **Sebep** kutusundan **DC** veya **Hile** seç. En son yenilgi için **•••** menüsündeki **DC / Hile** butonları da kullanılabilir.
 3. Overlay'de kırmızı tarafın altında turuncu **DC** ve mor **HİLE** etiketleri sayılarıyla belirir. `?dots=1` açıksa ilerleme noktaları da aynı renklere döner.
 
 <p align="center"><img src="docs/dc-hile.png" width="560" alt="DC / Hile etiketleri"></p>
@@ -246,4 +252,4 @@ KURULUM.md            Kısa kurulum rehberi (uygulama içinden açılır)
 
 ---
 
-<sub>Bu proje EA veya EA SPORTS FC ile bağlantılı değildir. Tüm ticari markalar sahiplerine aittir.</sub>
+<sub>Geliştiren: [firsth](https://github.com/firsth). Bu proje EA veya EA SPORTS FC ile bağlantılı değildir. Tüm ticari markalar sahiplerine aittir.</sub>

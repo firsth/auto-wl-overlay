@@ -347,7 +347,10 @@ namespace WLOverlay
             var chk = new LinkLabel { Text = "Güncellemeleri denetle", AutoSize = true, LinkColor = Theme.Gold, ActiveLinkColor = Theme.Gold, Font = Theme.Small, Anchor = AnchorStyles.Top | AnchorStyles.Right };
             ver.Location = new Point(640 - 20 - 50, 16); chk.Location = new Point(640 - 20 - 136, 38);
             chk.LinkClicked += async (s, e) => await CheckForUpdate(true);
-            header.Controls.AddRange(new Control[] { pic, title, subtitle, ver, chk });
+            var sig = new LinkLabel { Text = "by firsth", AutoSize = true, LinkColor = Theme.Muted, ActiveLinkColor = Theme.Gold, Font = Theme.Small, Anchor = AnchorStyles.Top | AnchorStyles.Right };
+            sig.Location = new Point(640 - 20 - 56, 56);
+            sig.LinkClicked += (s, e) => OpenUrl("https://github.com/firsth");
+            header.Controls.AddRange(new Control[] { pic, title, subtitle, ver, chk, sig });
             body = new Panel { Dock = DockStyle.Fill, Padding = new Padding(20) };
             Controls.Add(body); Controls.Add(header);
 
@@ -357,6 +360,7 @@ namespace WLOverlay
             menu.Items.Add("Güncellemeleri denetle", null, async (s, e) => { RestoreFromTray(); await CheckForUpdate(true); });
             menu.Items.Add("Kontrol panelini aç", null, (s, e) => OpenUrl($"http://localhost:{port}/panel"));
             menu.Items.Add("Overlay linkini kopyala", null, (s, e) => Clipboard.SetText($"http://localhost:{port}/overlay"));
+            menu.Items.Add("firsth · GitHub", null, (s, e) => OpenUrl("https://github.com/firsth"));
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add("Çıkış", null, (s, e) => { exiting = true; Close(); });
             tray.ContextMenuStrip = menu;

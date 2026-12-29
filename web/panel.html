@@ -4,202 +4,354 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>WL Kontrol Paneli</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>
+  // tema: sayfa çizilmeden önce uygula (yanıp sönmesin)
+  (function(){ var t = localStorage.getItem("wl-theme"); if (t === "dark") document.documentElement.dataset.theme = "dark"; })();
+</script>
 <style>
-  :root{--bg:#0d1326;--card:#161f3b;--line:#2a3660;--gold:#f2c94c;--g:#2fd851;--r:#ff3b30;--txt:#e8ecf7;--mut:#8f9bbd}
-  *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--txt);font:14px "Segoe UI",Arial,sans-serif}
-  .wrap{max-width:760px;margin:0 auto;padding:10px}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
-  h2{margin:0 0 10px;font-size:13px;letter-spacing:1px;text-transform:uppercase;color:var(--gold)}
-  .score{display:flex;align-items:center;justify-content:center;gap:18px;font-size:44px;font-weight:800}
-  .score .w{color:var(--g)} .score .l{color:var(--r)} .score small{font-size:13px;color:var(--mut);font-weight:400}
-  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
-  button{background:#24305a;color:var(--txt);border:1px solid var(--line);border-radius:7px;padding:8px 12px;font-weight:600;cursor:pointer}
-  button:hover{filter:brightness(1.2)} button.g{background:#16592a;border-color:var(--g)} button.r{background:#6b1a16;border-color:var(--r)}
-  button.gold{background:#5a4510;border-color:var(--gold)} button.danger{background:#3a0f0f;border-color:#a33}
-  button.big{flex:1;font-size:18px;padding:14px}
-  input,select{background:#0b1022;color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
-  input[type=number]{width:80px}
-  label{color:var(--mut);font-size:12px;display:flex;flex-direction:column;gap:3px}
-  .stat{font-size:12px;padding:6px 8px;border-radius:6px;background:#0b1022}
-  .ok{color:var(--g)} .bad{color:var(--r)} .mut{color:var(--mut)}
-  #frameBox{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:6px;overflow:hidden;cursor:crosshair;margin-top:8px}
-  #frameBox img{width:100%;height:100%;object-fit:fill;display:block;user-select:none;-webkit-user-drag:none}
-  #roiRect{position:absolute;border:2px solid var(--gold);background:rgba(242,201,76,.12);pointer-events:none}
-  .bar{height:10px;background:#0b1022;border-radius:5px;overflow:hidden;flex:1;position:relative}
-  .bar i{display:block;height:100%} .bar b{position:absolute;top:-2px;width:2px;height:14px;background:#fff}
-  .tpls{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
-  .tpl{position:relative} .tpl img{height:54px;border-radius:4px;border:2px solid var(--line)}
-  .tpl.win img{border-color:var(--g)} .tpl.loss img{border-color:var(--r)}
-  .tpl button{position:absolute;top:2px;right:2px;padding:0 6px;font-size:11px}
-  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
-  details summary{cursor:pointer;color:var(--gold);font-weight:600}
-  .hist{display:flex;gap:6px;flex-wrap:wrap}
-  .hist span{min-width:44px;padding:6px 6px;border-radius:6px;text-align:center;font-size:12px;font-weight:700;border:1px solid var(--line);background:#0b1022;color:var(--mut)}
-  .hist span.win{background:#123d22;border-color:var(--g);color:#bff5cb}
-  .hist span.loss{background:#3d1412;border-color:var(--r);color:#ffd0cc;cursor:pointer}
-  .hist span.loss.dc{background:#4a3208;border-color:#ffb020;color:#ffe2a8}
-  .hist span.loss.cheat{background:#33124a;border-color:#b45cff;color:#e6c8ff}
-  .hist span small{display:block;font-weight:600;font-size:10px;opacity:.85}
-  button.dc{background:#4a3208;border-color:#ffb020} button.ch{background:#33124a;border-color:#b45cff}
-  .hint{color:var(--mut);font-size:12px;margin:6px 0 0}
+  :root{
+    --bg:#F5F5F4; --surface:#FFFFFF; --line:#E7E5E4; --line2:#F0EFEE;
+    --text:#1C1917; --text2:#292524; --muted:#78716C; --muted2:#57534E;
+    --win:#15803D; --win-dot:#16A34A; --loss:#B91C1C; --loss-dot:#DC2626;
+    --dc-bg:#FEF3C7; --dc-fg:#92400E; --ch-bg:#EDE9FE; --ch-fg:#5B21B6;
+    --navActive:#FFFFFF; --navShadow:0 1px 0 #E7E5E4;
+    --feed:#1C1917; --roi:#EA580C; --input:#FFFFFF; --hover:#FAFAF9; --win-btn:#15803D; --loss-btn:#B91C1C;
+  }
+  :root[data-theme="dark"]{
+    --bg:#111110; --surface:#1A1A19; --line:#2A2928; --line2:#232221;
+    --text:#EDEDEC; --text2:#E7E5E4; --muted:#A8A29E; --muted2:#A8A29E;
+    --win:#22C55E; --win-dot:#22C55E; --loss:#F05252; --loss-dot:#F05252;
+    --dc-bg:#3A2A0A; --dc-fg:#FCD34D; --ch-bg:#2A1D47; --ch-fg:#C4B5FD;
+    --navActive:#232221; --navShadow:0 1px 0 #000;
+    --feed:#000; --roi:#FB923C; --input:#141413; --hover:#20201F; --win-btn:#15803D; --loss-btn:#C81E1E;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 "Geist","Segoe UI",Arial,sans-serif}
+  button,input,select{font-family:inherit;font-size:14px;color:var(--text2)}
+  button{cursor:pointer}
+  a{color:inherit}
+
+  .app{display:flex;min-height:100vh}
+  /* kenar menü */
+  .side{flex:0 0 220px;padding:20px 14px;display:flex;flex-direction:column;gap:4px;border-right:1px solid var(--line);position:sticky;top:0;height:100vh}
+  .brand{font-weight:700;font-size:15px;padding:0 12px 16px}
+  .nav a{display:block;padding:9px 12px;border-radius:8px;text-decoration:none;color:var(--muted2)}
+  .nav a.on{background:var(--navActive);color:var(--text);font-weight:600;box-shadow:var(--navShadow)}
+  .nav a:hover{color:var(--text)}
+  .side-foot{margin-top:auto;padding:12px;font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:10px}
+  .sig{display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--text);font-weight:600;font-size:13px}
+  .sig svg{width:16px;height:16px;fill:currentColor}
+  .sig span{color:var(--muted);font-weight:400}
+
+  .main{flex:1;min-width:0;padding:28px 32px;display:flex;flex-direction:column;gap:20px}
+  .aside{flex:0 0 320px;padding:28px 20px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:14px}
+
+  .head{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between}
+  .kicker{font-size:13px;color:var(--muted)}
+  .score{display:flex;align-items:baseline;gap:14px;margin-top:4px}
+  .score b{font-weight:600;font-size:72px;line-height:1}
+  .score .w{color:var(--win)} .score .l{color:var(--loss)} .score i{font-style:normal;font-size:28px;color:var(--muted)}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;position:relative}
+  .btn{white-space:nowrap;height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-weight:500}
+  .btn:hover{background:var(--hover)}
+  .btn.win{background:var(--win-btn);border-color:var(--win-btn);color:#fff;font-weight:600}
+  .btn.loss{background:var(--loss-btn);border-color:var(--loss-btn);color:#fff;font-weight:600}
+  .btn.win:hover,.btn.loss:hover{filter:brightness(1.08)}
+  .btn.sm{height:36px;padding:0 12px;border-radius:8px;font-size:13px}
+  .btn.link{border:0;background:none;padding:0;height:auto;color:var(--loss);text-align:left}
+
+  .menu{position:absolute;right:0;top:50px;z-index:5;width:260px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.12);display:none;flex-direction:column;gap:10px}
+  .menu.open{display:flex}
+  .menu .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+  .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+  .kpi{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .kpi small{display:block;font-size:12px;color:var(--muted)}
+  .kpi b{display:block;font-weight:600;font-size:22px;margin-top:4px}
+
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:12px}
+  .card-h{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;padding:14px 16px}
+  .card-h h2{margin:0;font-size:15px;font-weight:600}
+  .card-h span{font-size:13px;color:var(--muted)}
+  .card-b{padding:0 16px 16px}
+
+  .table{overflow-x:auto}
+  .tr{display:grid;grid-template-columns:44px 1.2fr 1fr 70px 110px 100px;align-items:center;gap:6px;padding:9px 16px;border-top:1px solid var(--line2);min-width:560px}
+  .tr.th{font-size:12px;color:var(--muted);padding-top:8px;padding-bottom:8px}
+  .tr .n{color:var(--muted)} .tr .t,.tr .s{color:var(--muted)}
+  .tr.empty{color:var(--muted);opacity:.6}
+  .res{display:flex;align-items:center;gap:8px}
+  .dot{width:8px;height:8px;border-radius:4px;flex:none}
+  .pill{font-size:12px;padding:3px 9px;border-radius:999px;display:inline-block}
+  .pill.dc{background:var(--dc-bg);color:var(--dc-fg)} .pill.cheat{background:var(--ch-bg);color:var(--ch-fg)}
+  .tr select{height:32px;border:1px solid var(--line);border-radius:8px;background:var(--input);padding:0 6px;font-size:13px;width:100%}
+
+  .feed{position:relative;width:100%;aspect-ratio:16/9;background:var(--feed);border-radius:8px;overflow:hidden}
+  .feed img:not([src]){visibility:hidden}
+  .feed img{width:100%;height:100%;object-fit:fill;display:block;user-select:none;-webkit-user-drag:none}
+  .feed .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#A8A29E;font-size:12px;text-align:center;padding:10px}
+  .note{font-size:13px;color:var(--muted2);line-height:1.6}
+  .note b{color:var(--text)}
+  .ok{color:var(--win)} .bad{color:var(--loss)} .mut{color:var(--muted)}
+  label.f{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--muted)}
+  label.f input,label.f select{height:40px;border:1px solid var(--line);border-radius:8px;background:var(--input);padding:0 10px;color:var(--text)}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .switch{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text2);cursor:pointer}
+  .switch input{width:16px;height:16px;accent-color:var(--win)}
+
+  details.adv summary{cursor:pointer;font-weight:600;padding:14px 16px;list-style:none}
+  details.adv summary::-webkit-details-marker{display:none}
+  details.adv summary::after{content:"＋";float:right;color:var(--muted)}
+  details.adv[open] summary::after{content:"－"}
+  #frameBox{cursor:crosshair}
+  #roiRect{position:absolute;border:2px solid var(--roi);background:rgba(234,88,12,.12);pointer-events:none}
+  .bar{height:8px;background:var(--line2);border-radius:4px;overflow:hidden;flex:1;position:relative}
+  .bar i{display:block;height:100%} .bar u{position:absolute;top:-3px;width:2px;height:14px;background:var(--text)}
+  .tpls{display:flex;gap:8px;flex-wrap:wrap}
+  .tpl{position:relative} .tpl img{height:54px;border-radius:6px;border:2px solid var(--line)}
+  .tpl.win img{border-color:var(--win)} .tpl.loss img{border-color:var(--loss)}
+  .tpl button{position:absolute;top:2px;right:2px;padding:0 6px;font-size:11px;border-radius:4px;border:1px solid var(--line);background:var(--surface)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+
+  .theme{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;width:max-content}
+  .theme button{height:30px;padding:0 10px;border:0;background:transparent;font-size:12px;color:var(--muted)}
+  .theme button.on{background:var(--navActive);color:var(--text);font-weight:600}
+
+  .foot{display:none;justify-content:space-between;align-items:center;gap:10px;padding:16px 4px 4px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+
+  /* dar ekran (OBS dock) */
+  @media (max-width:1100px){
+    .app{flex-wrap:wrap}
+    .aside{flex:1 1 100%;border-left:0;border-top:1px solid var(--line);padding:20px 32px 28px}
+  }
+  @media (max-width:760px){
+    .side{display:none}
+    .main{padding:16px}
+    .aside{padding:16px}
+    .score b{font-size:56px}
+    .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .head .actions{width:100%} .head .actions .btn{padding:0 12px} .head .actions .btn.win,.head .actions .btn.loss{flex:1}
+    .foot{display:flex}
+  }
 </style>
 </head>
 <body>
-<div class="wrap">
+<div class="app">
 
-  <div class="card">
-    <h2>Weekend League</h2>
-    <div class="score"><span class="w" id="sw">0</span><span class="mut">–</span><span class="l" id="sl">0</span>
-      <small id="played">0 / 15</small></div>
-    <div class="row">
-      <button class="g big" onclick="api('win')">+ WIN</button>
-      <button class="r big" onclick="api('loss')">+ LOSS</button>
+  <nav class="side" aria-label="Bölümler">
+    <div class="brand">Weekend League</div>
+    <div class="nav" id="nav">
+      <a href="#skor" class="on">Skor</a>
+      <a href="#gecmis">Maç geçmişi</a>
+      <a href="#okuma">Otomatik okuma</a>
+      <a href="#gelismis">Gelişmiş</a>
+      <a href="#ayarlar">Ayarlar</a>
     </div>
-    <div class="row">
-      <button onclick="api('undo')">↶ Geri al</button>
-      <button class="danger" id="resetBtn" onclick="doReset()">Yeni hafta (sıfırla)</button>
-      <span style="flex:1"></span>
-      <input type="number" id="setW" min="0" max="15" placeholder="W">
-      <input type="number" id="setL" min="0" max="15" placeholder="L">
-      <button onclick="setCounts()">Elle ayarla</button>
-    </div>
-  </div>
-
-  <div class="card">
-    <h2>Maç geçmişi · DC / Hile</h2>
-    <div class="hist" id="hist"></div>
-    <div class="row">
-      <button class="dc" onclick="tagLast('dc')">Son yenilgi: DC</button>
-      <button class="ch" onclick="tagLast('cheat')">Son yenilgi: Hile</button>
-      <button onclick="tagLast(null)">Son yenilgi: Normal</button>
-      <span style="flex:1"></span>
-      <span class="mut" id="tagSum"></span>
-    </div>
-    <p class="hint">Elinde olmayan bir sebeple kaybettiysen (internet kopması = DC, rakip hile yaptı = Hile) yenilgiyi işaretle. Geçmişte bir yenilgiye tıklayarak da Normal → DC → Hile arasında değiştirebilirsin. Overlay'de kırmızı tarafın altında gösterilir.</p>
-  </div>
-
-  <div class="card">
-    <h2>Otomatik algılama</h2>
-    <div class="row">
-      <span class="stat" id="conn">…</span>
-    </div>
-    <div class="row">
-      <label style="flex:1">Oyun kaynağı (capture kartı / oyun yakalama)
-        <select id="src" onchange="saveCfg({source_name:this.value})"></select></label>
-      <button onclick="loadSources()" style="align-self:flex-end">↻</button>
-    </div>
-  </div>
-
-  <div class="card">
-    <h2>Champions ekranından oku (önerilen)</h2>
-    <div class="row">
-      <span class="stat" id="ocrStat">…</span>
-      <span style="flex:1"></span>
-      <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="ocrOn" onchange="saveCfg({ocr_enabled:this.checked})"> Açık</label>
-    </div>
-    <div class="row">
-      <span class="stat" id="ocrLast">Henüz okunmadı</span>
-      <span style="flex:1"></span>
-      <button onclick="research()">Paneli yeniden ara</button>
-    </div>
-    <p class="hint">Champions menüsündeki Performans panelini (Galibiyetler / Yenilgiler / Kalan) okur ve overlay'i oyundaki sayıyla birebir eşitler. Her maçtan sonra menüye dönünce güncellenir, yeni haftada 0-0 görünce kendiliğinden sıfırlanır. Hiçbir şey öğretmen gerekmez.</p>
-  </div>
-
-  <div class="card">
-    <details>
-    <summary>Gelişmiş: maç sonu ekranını öğreterek say (isteğe bağlı)</summary>
-    <div class="row">
-      <span class="stat" id="armed">…</span>
-      <span style="flex:1"></span>
-      <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="auto" onchange="saveCfg({auto_detect:this.checked})"> Maç sonu ekranından say</label>
-    </div>
-    <div id="frameBox"><img id="frame" alt=""><div id="roiRect"></div></div>
-    <p class="hint">Sonuç ekranında WIN/LOSS'u en iyi ayırt eden bölgeyi fareyle sürükleyerek seç (sarı kutu). Çift tık = tüm ekran.</p>
-
-    <div class="row">
-      <span style="width:46px" class="ok">WIN</span><div class="bar"><i id="bw" style="background:var(--g)"></i><b id="tw"></b></div><span id="vw" style="width:52px;text-align:right">0</span>
-    </div>
-    <div class="row">
-      <span style="width:46px" class="bad">LOSS</span><div class="bar"><i id="bl" style="background:var(--r)"></i><b id="tl"></b></div><span id="vl" style="width:52px;text-align:right">0</span>
-    </div>
-
-    <div class="row">
-      <button class="g" onclick="teach('win')">Bu ekranı WIN olarak öğret</button>
-      <button class="r" onclick="teach('loss')">Bu ekranı LOSS olarak öğret</button>
-      <img id="roiPrev" style="height:54px;border-radius:4px;border:1px solid var(--line);margin-left:auto" alt="">
-    </div>
-    <div class="tpls" id="tpls"></div>
-    </details>
-  </div>
-
-  <div class="card">
-    <details>
-      <summary>Ayarlar</summary>
-      <div class="grid" style="margin-top:10px">
-        <label>OBS WebSocket host<input id="c_obs_host"></label>
-        <label>Port<input id="c_obs_port" type="number"></label>
-        <label>Şifre<input id="c_obs_password" type="password" placeholder="(değiştirmek için yaz)"></label>
-        <label>Eşleşme eşiği<input id="c_match_threshold" type="number" step="0.005"></label>
-        <label>WIN/LOSS fark payı<input id="c_margin" type="number" step="0.005"></label>
-        <label>Onay karesi<input id="c_confirm_frames" type="number"></label>
-        <label>Yeniden kurulma eşiği<input id="c_rearm_threshold" type="number" step="0.005"></label>
-        <label>Bekleme (sn)<input id="c_cooldown_seconds" type="number"></label>
+    <div class="side-foot">
+      <div class="theme" role="group" aria-label="Tema">
+        <button data-t="light">Açık</button><button data-t="dark">Koyu</button>
       </div>
-      <div class="row"><button class="gold" onclick="saveSettings()">Kaydet</button><span id="saved" class="mut"></span></div>
-    </details>
-  </div>
+      <div id="connMini">…</div>
+      <a class="sig" href="https://github.com/firsth" target="_blank" rel="noopener">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        firsth <span>· GitHub</span>
+      </a>
+    </div>
+  </nav>
+
+  <main class="main">
+    <section id="skor" class="head">
+      <div>
+        <div class="kicker">Bu hafta · <span id="played">0 / 15</span> maç</div>
+        <div class="score" aria-live="polite"><b class="w" id="sw">0</b><i>–</i><b class="l" id="sl">0</b></div>
+      </div>
+      <div class="actions">
+        <button class="btn win" onclick="api('win')">+ Galibiyet</button>
+        <button class="btn loss" onclick="api('loss')">+ Mağlubiyet</button>
+        <button class="btn" onclick="api('undo')">Geri al</button>
+        <button class="btn" id="moreBtn" aria-haspopup="true" aria-expanded="false" aria-label="Diğer işlemler">•••</button>
+        <div class="menu" id="menu">
+          <div style="font-weight:600">Skoru elle ayarla</div>
+          <div class="two">
+            <label class="f">Galibiyet<input type="number" id="setW" min="0" max="15"></label>
+            <label class="f">Mağlubiyet<input type="number" id="setL" min="0" max="15"></label>
+          </div>
+          <button class="btn sm" onclick="setCounts()">Uygula</button>
+          <hr style="border:0;border-top:1px solid var(--line);margin:2px 0;width:100%">
+          <div class="mut" style="font-size:12px">Son yenilgi</div>
+          <div class="row">
+            <button class="btn sm" onclick="tagLast('dc')">DC</button>
+            <button class="btn sm" onclick="tagLast('cheat')">Hile</button>
+            <button class="btn sm" onclick="tagLast(null)">Normal</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="kpis">
+      <div class="kpi"><small>Galibiyet oranı</small><b id="kRate">–</b></div>
+      <div class="kpi"><small>Kalan</small><b id="kLeft">15</b></div>
+      <div class="kpi"><small>DC</small><b id="kDc">0</b></div>
+      <div class="kpi"><small>Hile</small><b id="kCh">0</b></div>
+    </div>
+
+    <section id="gecmis" class="card">
+      <div class="card-h"><h2>Maç geçmişi</h2><span>Elinde olmadan kaybettiğin maçı DC veya Hile olarak işaretle</span></div>
+      <div class="table">
+        <div class="tr th"><span>#</span><span>Sonuç</span><span>Etiket</span><span>Saat</span><span>Kaynak</span><span>Sebep</span></div>
+        <div id="hist"></div>
+      </div>
+    </section>
+
+    <section id="gelismis" class="card">
+      <details class="adv">
+        <summary>Gelişmiş: maç sonu ekranını öğreterek say</summary>
+        <div class="card-b" style="display:flex;flex-direction:column;gap:12px">
+          <div class="row" style="justify-content:space-between">
+            <span class="note" id="armed">…</span>
+            <label class="switch"><input type="checkbox" id="auto" onchange="saveCfg({auto_detect:this.checked})"> Maç sonu ekranından say</label>
+          </div>
+          <div class="feed" id="frameBox"><img id="frame" alt="Oyun kaynağı"><div id="roiRect"></div></div>
+          <div class="note">Sonuç ekranında WIN/LOSS'u en iyi ayırt eden bölgeyi fareyle sürükleyerek seç. Çift tık tüm ekranı seçer.</div>
+          <div class="row"><span style="width:46px" class="ok">WIN</span><div class="bar"><i id="bw" style="background:var(--win)"></i><u id="tw"></u></div><span id="vw" style="width:52px;text-align:right">0</span></div>
+          <div class="row"><span style="width:46px" class="bad">LOSS</span><div class="bar"><i id="bl" style="background:var(--loss)"></i><u id="tl"></u></div><span id="vl" style="width:52px;text-align:right">0</span></div>
+          <div class="row">
+            <button class="btn sm" onclick="teach('win')">Bu ekranı WIN olarak öğret</button>
+            <button class="btn sm" onclick="teach('loss')">Bu ekranı LOSS olarak öğret</button>
+            <img id="roiPrev" style="height:54px;border-radius:6px;border:1px solid var(--line);margin-left:auto" alt="">
+          </div>
+          <div class="tpls" id="tpls"></div>
+        </div>
+      </details>
+    </section>
+
+    <section id="ayarlar" class="card">
+      <details class="adv">
+        <summary>Ayarlar</summary>
+        <div class="card-b">
+          <div class="grid">
+            <label class="f">OBS WebSocket host<input id="c_obs_host"></label>
+            <label class="f">Port<input id="c_obs_port" type="number"></label>
+            <label class="f">Şifre<input id="c_obs_password" type="password" placeholder="(değiştirmek için yaz)"></label>
+            <label class="f">Eşleşme eşiği<input id="c_match_threshold" type="number" step="0.005"></label>
+            <label class="f">WIN/LOSS fark payı<input id="c_margin" type="number" step="0.005"></label>
+            <label class="f">Onay karesi<input id="c_confirm_frames" type="number"></label>
+            <label class="f">Yeniden kurulma eşiği<input id="c_rearm_threshold" type="number" step="0.005"></label>
+            <label class="f">Bekleme (sn)<input id="c_cooldown_seconds" type="number"></label>
+          </div>
+          <div class="row" style="margin-top:12px"><button class="btn sm" onclick="saveSettings()">Kaydet</button><span id="saved" class="mut"></span></div>
+        </div>
+      </details>
+    </section>
+
+    <div class="foot">
+      <div class="theme" role="group" aria-label="Tema"><button data-t="light">Açık</button><button data-t="dark">Koyu</button></div>
+      <a class="sig" href="https://github.com/firsth" target="_blank" rel="noopener">firsth</a>
+    </div>
+  </main>
+
+  <aside class="aside" id="okuma">
+    <div class="row" style="justify-content:space-between">
+      <div style="font-weight:600">Otomatik okuma</div>
+      <label class="switch"><input type="checkbox" id="ocrOn" onchange="saveCfg({ocr_enabled:this.checked})"> Açık</label>
+    </div>
+    <div class="feed"><img id="frame2" alt="Oyun kaynağının önizlemesi"><div class="ph" id="feedPh">Önizleme yok. Oyun kaynağını seç.</div></div>
+    <div class="note" id="ocrStat">…</div>
+    <div class="note" id="ocrLast">Henüz okunmadı</div>
+    <label class="f">Oyun kaynağı (capture kartı / oyun yakalama)
+      <div class="row" style="flex-wrap:nowrap">
+        <select id="src" style="flex:1" onchange="saveCfg({source_name:this.value})"></select>
+        <button class="btn sm" onclick="loadSources()" aria-label="Kaynakları yenile" style="height:40px">↻</button>
+      </div>
+    </label>
+    <div class="note" id="conn">…</div>
+    <button class="btn" onclick="research()">Paneli yeniden ara</button>
+    <div class="note">Champions menüsündeki Performans panelini (Galibiyetler / Yenilgiler / Kalan) okur ve skoru oyundakiyle eşitler. Yeni haftada 0-0 görünce kendiliğinden sıfırlanır.</div>
+    <button class="btn link" id="resetBtn" onclick="doReset()">Yeni haftayı başlat</button>
+  </aside>
 </div>
 
 <script>
 const $ = id => document.getElementById(id);
 let cfg = {}, resetArm = 0;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+// ---- tema
+function setTheme(t){
+  if (t === "dark") document.documentElement.dataset.theme = "dark"; else delete document.documentElement.dataset.theme;
+  localStorage.setItem("wl-theme", t);
+  document.querySelectorAll(".theme button").forEach(b => b.classList.toggle("on", b.dataset.t === t));
+}
+document.querySelectorAll(".theme button").forEach(b => b.addEventListener("click", () => setTheme(b.dataset.t)));
+setTheme(localStorage.getItem("wl-theme") === "dark" ? "dark" : "light");
+
+// ---- menü
+const menu = $("menu"), moreBtn = $("moreBtn");
+moreBtn.addEventListener("click", e => { e.stopPropagation(); const o = menu.classList.toggle("open"); moreBtn.setAttribute("aria-expanded", o); });
+document.addEventListener("click", e => { if (!menu.contains(e.target)) { menu.classList.remove("open"); moreBtn.setAttribute("aria-expanded", false); } });
+
+// ---- kenar menü: görünen bölümü vurgula
+const navLinks = [...document.querySelectorAll("#nav a")];
+navLinks.forEach(a => a.addEventListener("click", () => { navLinks.forEach(x => x.classList.toggle("on", x === a)); }));
 
 async function j(url, body){
   const r = await fetch(url, body===undefined ? {cache:"no-store"} : {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)});
   return r.json();
 }
 async function api(a){ renderState(await j("/api/"+a)); }
-const RL = {dc:"DC", cheat:"HİLE"};
+
+const SRC = {manual:"Elle", set:"Elle ayar", auto:"Maç sonu", ocr:"Champions"};
+const RL = {dc:"DC", cheat:"Hile"};
 let histKey = "";
 function renderState(s){
-  $("sw").textContent=s.wins; $("sl").textContent=s.losses; $("played").textContent=`${s.played} / ${s.max}`;
-  const key = JSON.stringify([s.seq, s.reasons]);
+  $("sw").textContent = s.wins; $("sl").textContent = s.losses;
+  $("played").textContent = `${s.played} / ${s.max}`;
+  $("kRate").textContent = s.played ? "%" + Math.round(100 * s.wins / s.played) : "–";
+  $("kLeft").textContent = s.max - s.played;
+  $("kDc").textContent = s.dc || 0; $("kCh").textContent = s.cheat || 0;
+  if (!$("setW").matches(":focus")) $("setW").value = s.wins;
+  if (!$("setL").matches(":focus")) $("setL").value = s.losses;
+
+  const key = JSON.stringify([s.seq, s.reasons, s.times]);
   if (key === histKey) return; histKey = key;
-  const rs = s.reasons || [];
+  const rs = s.reasons || [], ts = s.times || [], ss = s.sources || [];
   let html = "";
   for (let i = 0; i < s.max; i++) {
-    const r = s.seq[i], why = rs[i];
-    if (!r) { html += `<span>${i+1}</span>`; continue; }
-    if (r === "win") { html += `<span class="win">${i+1}<small>W</small></span>`; continue; }
-    html += `<span class="loss ${why||""}" title="Tıkla: Normal / DC / Hile" onclick="cycleTag(${i}, '${why||""}')">${i+1}<small>${why ? RL[why] : "L"}</small></span>`;
+    const r = s.seq[i];
+    if (!r) { html += `<div class="tr empty"><span class="n">${i+1}</span><span>Oynanmadı</span></div>`; continue; }
+    const win = r === "win", why = rs[i] || "";
+    const tag = why ? `<span class="pill ${why}">${RL[why]}</span>` : `<span class="mut">—</span>`;
+    const sel = win ? "" : `<select aria-label="Maç ${i+1} sebebi" onchange="setTag(${i}, this.value)">
+        <option value=""${why===""?" selected":""}>Normal</option>
+        <option value="dc"${why==="dc"?" selected":""}>DC</option>
+        <option value="cheat"${why==="cheat"?" selected":""}>Hile</option></select>`;
+    html += `<div class="tr"><span class="n">${i+1}</span>
+      <span class="res"><span class="dot" style="background:var(--${win?"win":"loss"}-dot)"></span>${win?"Galibiyet":"Mağlubiyet"}</span>
+      <span>${tag}</span><span class="t">${esc(ts[i]||"")}</span><span class="s">${esc(SRC[ss[i]]||ss[i]||"")}</span><span>${sel}</span></div>`;
   }
   $("hist").innerHTML = html;
-  const parts = []; if (s.dc) parts.push(`${s.dc} DC`); if (s.cheat) parts.push(`${s.cheat} Hile`);
-  $("tagSum").textContent = parts.join(" · ");
 }
-async function tagLast(reason){ renderState(await j("/api/tag", {index:-1, reason})); }
-async function cycleTag(i, cur){ const next = cur === "" ? "dc" : cur === "dc" ? "cheat" : null; renderState(await j("/api/tag", {index:i, reason:next})); }
+async function setTag(i, v){ renderState(await j("/api/tag", {index:i, reason: v || null})); }
+async function tagLast(reason){ renderState(await j("/api/tag", {index:-1, reason})); menu.classList.remove("open"); }
 function doReset(){
-  const b=$("resetBtn");
-  if (Date.now()-resetArm < 3000){ api("reset"); b.textContent="Yeni hafta (sıfırla)"; resetArm=0; return; }
-  resetArm=Date.now(); b.textContent="Emin misin? Tekrar bas";
-  setTimeout(()=>{ if(resetArm && Date.now()-resetArm>=3000){ b.textContent="Yeni hafta (sıfırla)"; resetArm=0; } },3100);
+  const b = $("resetBtn");
+  if (Date.now()-resetArm < 3000){ api("reset"); b.textContent = "Yeni haftayı başlat"; resetArm = 0; return; }
+  resetArm = Date.now(); b.textContent = "Emin misin? Skor sıfırlanacak, tekrar bas";
+  setTimeout(()=>{ if(resetArm && Date.now()-resetArm>=3000){ b.textContent = "Yeni haftayı başlat"; resetArm = 0; } }, 3100);
 }
-async function setCounts(){ renderState(await j("/api/set",{wins:+$("setW").value||0, losses:+$("setL").value||0})); }
+async function setCounts(){ renderState(await j("/api/set",{wins:+$("setW").value||0, losses:+$("setL").value||0})); menu.classList.remove("open"); }
 async function saveCfg(p){ cfg = await j("/api/config", p); drawRoi(); }
-async function teach(kind){
-  const r = await j("/api/teach",{kind});
-  if (r.error) { $("conn").textContent = r.error; }
-  refreshStatus();
-}
+async function teach(kind){ const r = await j("/api/teach",{kind}); if (r.error) $("armed").textContent = r.error; refreshStatus(); }
 async function research(){ await j("/api/ocr/research",{}); loadCfg(); refreshStatus(); }
 async function delTpl(f){ await j("/api/template/delete",{file:f}); refreshStatus(); }
 
 async function loadSources(){
-  const list = await j("/api/sources"); const sel=$("src");
-  const cur = cfg.source_name||"";
-  sel.innerHTML = '<option value="">— seç —</option>' + list.map(n=>`<option>${n.replace(/</g,"&lt;")}</option>`).join("");
-  if (cur && !list.includes(cur)) sel.insertAdjacentHTML("beforeend", `<option>${cur}</option>`);
+  const list = await j("/api/sources"); const sel = $("src");
+  const cur = cfg.source_name || "";
+  sel.innerHTML = '<option value="">— seç —</option>' + list.map(n => `<option>${esc(n)}</option>`).join("");
+  if (cur && !list.includes(cur)) sel.insertAdjacentHTML("beforeend", `<option>${esc(cur)}</option>`);
   sel.value = cur;
 }
 async function loadCfg(){
@@ -212,61 +364,68 @@ async function loadCfg(){
 }
 async function saveSettings(){
   const p = {};
-  for (const k of ["obs_host"]) p[k]=$("c_"+k).value;
-  for (const k of ["obs_port","confirm_frames","cooldown_seconds"]) p[k]=parseInt($("c_"+k).value);
-  for (const k of ["match_threshold","margin","rearm_threshold"]) p[k]=parseFloat($("c_"+k).value);
+  p.obs_host = $("c_obs_host").value;
+  for (const k of ["obs_port","confirm_frames","cooldown_seconds"]) p[k] = parseInt($("c_"+k).value);
+  for (const k of ["match_threshold","margin","rearm_threshold"]) p[k] = parseFloat($("c_"+k).value);
   if ($("c_obs_password").value) p.obs_password = $("c_obs_password").value;
-  await saveCfg(p); $("c_obs_password").value=""; $("saved").textContent="Kaydedildi ✓"; setTimeout(()=>$("saved").textContent="",2000);
+  await saveCfg(p); $("c_obs_password").value = ""; $("saved").textContent = "Kaydedildi ✓"; setTimeout(()=>$("saved").textContent = "", 2000);
   loadCfg(); setTimeout(loadSources, 1500);
 }
 
-// ROI drag
-const box=$("frameBox"), rr=$("roiRect"); let drag=null;
-function drawRoi(){ const r=cfg.roi||{x:0,y:0,w:1,h:1}; Object.assign(rr.style,{left:r.x*100+"%",top:r.y*100+"%",width:r.w*100+"%",height:r.h*100+"%"}); }
-function rel(e){ const b=box.getBoundingClientRect(); return {x:Math.min(1,Math.max(0,(e.clientX-b.left)/b.width)), y:Math.min(1,Math.max(0,(e.clientY-b.top)/b.height))}; }
-box.addEventListener("mousedown", e=>{ e.preventDefault(); drag=rel(e); });
-window.addEventListener("mousemove", e=>{ if(!drag) return; const p=rel(e);
-  cfg.roi={x:Math.min(drag.x,p.x),y:Math.min(drag.y,p.y),w:Math.abs(p.x-drag.x),h:Math.abs(p.y-drag.y)}; drawRoi(); });
-window.addEventListener("mouseup", ()=>{ if(!drag) return; drag=null;
-  const r=cfg.roi; if (r.w<0.01||r.h<0.01) { loadCfg(); return; }
-  for (const k in r) r[k]=Math.round(r[k]*10000)/10000; saveCfg({roi:r}); });
-box.addEventListener("dblclick", ()=>saveCfg({roi:{x:0,y:0,w:1,h:1}}));
+// ROI seçimi
+const box = $("frameBox"), rr = $("roiRect"); let drag = null;
+function drawRoi(){ const r = cfg.roi || {x:0,y:0,w:1,h:1}; Object.assign(rr.style,{left:r.x*100+"%",top:r.y*100+"%",width:r.w*100+"%",height:r.h*100+"%"}); }
+function rel(e){ const b = box.getBoundingClientRect(); return {x:Math.min(1,Math.max(0,(e.clientX-b.left)/b.width)), y:Math.min(1,Math.max(0,(e.clientY-b.top)/b.height))}; }
+box.addEventListener("mousedown", e => { e.preventDefault(); drag = rel(e); });
+window.addEventListener("mousemove", e => { if(!drag) return; const p = rel(e);
+  cfg.roi = {x:Math.min(drag.x,p.x),y:Math.min(drag.y,p.y),w:Math.abs(p.x-drag.x),h:Math.abs(p.y-drag.y)}; drawRoi(); });
+window.addEventListener("mouseup", () => { if(!drag) return; drag = null;
+  const r = cfg.roi; if (r.w<0.01||r.h<0.01) { loadCfg(); return; }
+  for (const k in r) r[k] = Math.round(r[k]*10000)/10000; saveCfg({roi:r}); });
+box.addEventListener("dblclick", () => saveCfg({roi:{x:0,y:0,w:1,h:1}}));
 
-let tplKey="";
+let tplKey = "";
 async function refreshStatus(){
   try{
     const s = await j("/api/status");
-    $("conn").innerHTML = s.connected ? (s.error ? `<span class="bad">${s.error}</span>` : '<span class="ok">● OBS bağlı</span>') : `<span class="bad">● ${s.error||"Bağlı değil"}</span>`;
+    const conn = s.connected ? (s.error ? `<span class="bad">${esc(s.error)}</span>` : '<span class="ok">● OBS bağlı</span>') : `<span class="bad">● ${esc(s.error||"OBS'e bağlı değil")}</span>`;
+    $("conn").innerHTML = conn; $("connMini").innerHTML = s.connected && !s.error ? '<span class="ok">●</span> OBS bağlı' : '<span class="bad">●</span> OBS bağlı değil';
     const o = s.ocr || {};
-    $("ocrStat").innerHTML = !o.available ? `<span class="bad">${o.error||"OCR yok"}</span>`
+    $("ocrStat").innerHTML = !o.available ? `<span class="bad">${esc(o.error||"OCR yok")}</span>`
       : !o.enabled ? '<span class="mut">Kapalı</span>'
-      : o.searching ? '<span class="mut">Ekran taranıyor…</span>'
-      : o.anchor ? '<span class="ok">● Panel konumu biliniyor, Champions ekranı izleniyor</span>'
-      : '<span class="mut">Champions ekranını açınca panel otomatik bulunacak</span>';
-    if (o.error && o.available) $("ocrStat").innerHTML += ` <span class="bad">${o.error}</span>`;
-    if (o.last) $("ocrLast").innerHTML = `Son okuma (${o.last_time}): <b class="ok">${o.last[0]}</b> – <b class="bad">${o.last[1]}</b>` + (o.last[2]!=null ? ` <span class="mut">· kalan ${o.last[2]}</span>` : "");
+      : o.searching ? 'Ekran taranıyor…'
+      : o.anchor ? 'Champions paneli izleniyor.'
+      : 'Champions ekranını açınca panel otomatik bulunacak.';
+    if (o.error && o.available) $("ocrStat").innerHTML += ` <span class="bad">${esc(o.error)}</span>`;
+    if (o.last) $("ocrLast").innerHTML = `Son okuma ${esc(o.last_time)}: <b>${o.last[0]}–${o.last[1]}</b>` + (o.last[2]!=null ? `, <b>kalan ${o.last[2]}</b>` : "");
     const nt = s.templates.win.length + s.templates.loss.length;
-    $("armed").innerHTML = !nt ? '<span class="mut">Önce WIN ve LOSS ekranlarını öğret</span>'
+    $("armed").innerHTML = !nt ? 'Önce WIN ve LOSS ekranlarını öğret.'
       : s.armed ? (s.streak ? `<span class="ok">Eşleşme: ${s.streak_kind.toUpperCase()} (${s.streak})</span>` : '<span class="ok">Hazır, sonuç ekranı bekleniyor</span>')
-      : `<span class="mut">Sayıldı, ekran kapanınca yeniden hazır (${s.cooldown_left}s)</span>`;
-    const th = cfg.match_threshold||0.90, lo=0.3, sc=v=>Math.max(0,(v-lo)/(1-lo))*100;
-    $("bw").style.width=sc(s.scores.win)+"%"; $("bl").style.width=sc(s.scores.loss)+"%";
-    $("tw").style.left=$("tl").style.left=sc(th)+"%";
-    $("vw").textContent=(s.scores.win||0).toFixed(3); $("vl").textContent=(s.scores.loss||0).toFixed(3);
+      : `Sayıldı, ekran kapanınca yeniden hazır (${s.cooldown_left} sn)`;
+    const th = cfg.match_threshold||0.90, lo = 0.3, sc = v => Math.max(0,(v-lo)/(1-lo))*100;
+    $("bw").style.width = sc(s.scores.win)+"%"; $("bl").style.width = sc(s.scores.loss)+"%";
+    $("tw").style.left = $("tl").style.left = sc(th)+"%";
+    $("vw").textContent = (s.scores.win||0).toFixed(3); $("vl").textContent = (s.scores.loss||0).toFixed(3);
     const key = JSON.stringify(s.templates);
-    if (key!==tplKey){ tplKey=key;
-      $("tpls").innerHTML = ["win","loss"].flatMap(k=>s.templates[k].map(f=>
-        `<div class="tpl ${k}"><img src="/api/template.png?f=${encodeURIComponent(f)}" title="${f}"><button onclick="delTpl('${f}')">✕</button></div>`)).join("");
+    if (key !== tplKey){ tplKey = key;
+      $("tpls").innerHTML = ["win","loss"].flatMap(k => s.templates[k].map(f =>
+        `<div class="tpl ${k}"><img src="/api/template.png?f=${encodeURIComponent(f)}" alt="${esc(f)}"><button onclick="delTpl('${esc(f)}')" aria-label="Sil">✕</button></div>`)).join("");
     }
-  }catch(e){ $("conn").innerHTML='<span class="bad">● Sunucu kapalı (WLOverlay uygulaması açık mı?)</span>'; }
+  }catch(e){
+    $("conn").innerHTML = '<span class="bad">● Sunucu kapalı (WLOverlay uygulaması açık mı?)</span>';
+    $("connMini").innerHTML = '<span class="bad">●</span> Sunucu kapalı';
+  }
 }
 function refreshImgs(){
-  const t=Date.now();
-  const f=new Image(); f.onload=()=>$("frame").src=f.src; f.src="/api/frame.jpg?t="+t;
-  const r=new Image(); r.onload=()=>$("roiPrev").src=r.src; r.src="/api/roi.png?t="+t;
+  const t = Date.now();
+  const f = new Image();
+  f.onload = () => { $("frame").src = f.src; $("frame2").src = f.src; $("feedPh").style.display = "none"; };
+  f.onerror = () => { $("feedPh").style.display = "flex"; };
+  f.src = "/api/frame.jpg?t="+t;
+  if (document.querySelector("#gelismis details").open) { const r = new Image(); r.onload = () => $("roiPrev").src = r.src; r.src = "/api/roi.png?t="+t; }
 }
-(async()=>{ await loadCfg(); loadSources(); renderState(await j("/api/state")); })();
-setInterval(async()=>{ renderState(await j("/api/state")); refreshStatus(); }, 700);
+(async()=>{ await loadCfg(); loadSources(); renderState(await j("/api/state")); refreshStatus(); refreshImgs(); })();
+setInterval(async()=>{ try { renderState(await j("/api/state")); } catch(e){} refreshStatus(); }, 700);
 setInterval(refreshImgs, 1000);
 </script>
 </body>
