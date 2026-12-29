@@ -39,6 +39,7 @@
 - **Kendiliğinden sıfırlanır:** Yeni haftada oyun 0-0 gösterince overlay de 0-0 olur.
 - **Animasyonlu overlay:** Galibiyette kalkan döner, sol taraf yeşil bir panelle dolar ve "WIN" yazısı belirir. Mağlubiyette aynısı sağda kırmızıyla oynar.
 - **Yanlış okumaya karşı korumalı:** Sayılar ancak *Galibiyet + Yenilgi + Kalan = 15* tutuyorsa ve iki kez üst üste aynı okunursa uygulanır.
+- **DC / Hile işaretleme:** Elinde olmadan kaybettiğin maçları (internet kopması, rakibin hilesi) işaretlersin, overlay'de kırmızı tarafın altında *DC 1 · HİLE 2* olarak görünür.
 - **Elle kontrol:** +WIN, +LOSS, geri al, sıfırla ve elle ayarla butonları OBS içinde bir dock olarak durur.
 - **15 maç sınırı:** 15 maç dolunca yeni sonuç eklenmez.
 - **Kolay kurulum:** Tek bir `WLOverlay.exe`. Python yoksa kendisi kurar, gereken her şeyi ilerleme çubuğuyla indirir.
@@ -127,9 +128,22 @@ Panel OBS'in içinde bir pencere olarak açılır. İstersen normal bir tarayıc
 | **Geri al** | Son eklenen sonucu geri alır. |
 | **Yeni hafta (sıfırla)** | Skoru 0-0 yapar. Yanlışlıkla basılmasın diye iki kez basmak gerekir. |
 | **Elle ayarla** | Galibiyet ve yenilgi sayısını direkt yazarsın (örn. 6-2). |
+| **Maç geçmişi** | 15 maçın listesi. Bir yenilgiye tıklayınca Normal → DC → Hile arasında değişir. |
+| **Son yenilgi: DC / Hile / Normal** | En son yenilgiyi hızlıca işaretler. |
 | **Champions ekranından oku** | Otomatik okumayı açar / kapatır. |
 | **Paneli yeniden ara** | Kayıtlı panel konumunu silip ekranı baştan tarar. |
 | **Ayarlar** | OBS bağlantısı ve gelişmiş eşik değerleri. |
+
+## DC ve hile yenilgileri
+Bazen maç elinde olmayan bir sebeple kaybedilir: internet kopar (**DC**) ya da rakip **hile** yapar. Bu yenilgiler yine yenilgi olarak sayılır (oyun da öyle sayar) ama işaretleyebilirsin:
+
+1. Panelde **Maç geçmişi** kartına git.
+2. En son yenilgi içinse **Son yenilgi: DC** veya **Son yenilgi: Hile** butonuna bas. Daha eski bir yenilgi için geçmişteki kırmızı kutuya tıkla. Her tıklama Normal → DC → Hile arasında değiştirir.
+3. Overlay'de kırmızı tarafın altında turuncu **DC** ve mor **HİLE** etiketleri sayılarıyla belirir. `?dots=1` açıksa ilerleme noktaları da aynı renklere döner.
+
+<p align="center"><img src="docs/dc-hile.png" width="560" alt="DC / Hile etiketleri"></p>
+
+İşaretler otomatik skor okumasında silinmez. Yeni haftada skor sıfırlanınca onlar da sıfırlanır.
 
 ## Overlay seçenekleri
 Tarayıcı kaynağı URL'sine eklenebilen parametreler:
@@ -138,6 +152,7 @@ Tarayıcı kaynağı URL'sine eklenebilen parametreler:
 |---|---|---|
 | `scale` | `?scale=1.5` | Overlay'i büyütür / küçültür. Kaynak boyutunu da aynı oranda ayarla. |
 | `dots` | `?dots=1` | Altta 15 maçlık ilerleme noktalarını gösterir. |
+| `tags` | `?tags=0` | DC / Hile etiketlerini gizler. |
 | `test` | `?test=win` veya `?test=loss` | Skoru değiştirmeden animasyonu bir kez oynatır. |
 
 Birden fazla parametreyi `&` ile birleştirebilirsin: `http://localhost:8765/overlay?scale=1.2&dots=1`
@@ -151,6 +166,8 @@ Birden fazla parametreyi `&` ile birleştirebilirsin: `http://localhost:8765/ove
 |---|---|
 | `http://localhost:8765/api/win` | +1 galibiyet |
 | `http://localhost:8765/api/loss` | +1 mağlubiyet |
+| `http://localhost:8765/api/loss?reason=dc` | +1 mağlubiyet, DC olarak |
+| `http://localhost:8765/api/tag?reason=dc` | Son yenilgiyi DC işaretle (`reason=cheat` → Hile, parametresiz → Normal) |
 | `http://localhost:8765/api/undo` | Geri al |
 | `http://localhost:8765/api/reset` | Sıfırla |
 | `http://localhost:8765/api/state` | Güncel skor (JSON) |

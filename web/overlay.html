@@ -31,10 +31,19 @@
   #shieldWrap{position:absolute;left:325px;top:0;width:150px;height:180px;perspective:600px}
   #shield{width:150px;height:180px;transform-style:preserve-3d;filter:drop-shadow(0 4px 6px rgba(0,0,0,.6))}
   #shield svg,#shield img{width:150px;height:180px;display:block}
-  #dots{position:absolute;top:150px;left:0;width:800px;display:none;justify-content:center;gap:6px}
+  #tags{position:absolute;top:143px;left:440px;width:330px;display:flex;justify-content:center;gap:8px}
+  #tags b{display:none;align-items:center;gap:6px;height:22px;padding:0 10px;border-radius:4px;font-size:13px;font-weight:800;letter-spacing:.5px;color:#fff;
+          background:rgba(4,6,10,.82);border:1px solid;transform:skewX(-14deg)}
+  #tags b span{display:inline-block;transform:skewX(14deg)}
+  #tags b i{font-style:normal;font-weight:600;opacity:.95}
+  #tDc{border-color:#ffb020;box-shadow:0 0 8px rgba(255,176,32,.45)} #tDc span:first-child{color:#ffc24d}
+  #tCh{border-color:#b45cff;box-shadow:0 0 8px rgba(180,92,255,.45)} #tCh span:first-child{color:#cf95ff}
+  #dots{position:absolute;top:170px;left:0;width:800px;display:none;justify-content:center;gap:6px}
   #dots i{width:14px;height:6px;border-radius:2px;background:rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.35)}
   #dots i.win{background:#14f08a;border-color:#14f08a;box-shadow:0 0 6px #14f08a}
   #dots i.loss{background:#ff2a2a;border-color:#ff2a2a;box-shadow:0 0 6px #ff2a2a}
+  #dots i.loss.dc{background:#ffb020;border-color:#ffb020;box-shadow:0 0 6px #ffb020}
+  #dots i.loss.cheat{background:#b45cff;border-color:#b45cff;box-shadow:0 0 6px #b45cff}
 </style>
 </head>
 <body>
@@ -110,6 +119,7 @@
       </g>
     </svg>
   </div></div>
+  <div id="tags"><b id="tDc"><span>DC</span><span><i id="nDc">0</i></span></b><b id="tCh"><span>HİLE</span><span><i id="nCh">0</i></span></b></div>
   <div id="dots"></div>
 </div>
 
@@ -165,9 +175,23 @@ async function play(kind, newVal){
   await A(val, [{opacity:0, transform:"scale(1.5)", filter:"blur(4px)"},{opacity:1, transform:"scale(1)", filter:"blur(0)"}], {duration:450, easing:E});
 }
 
+const showTags = P.get("tags") !== "0";
+let lastTags = null;
+function renderTags(s){
+  if (!showTags) return;
+  for (const [el, num, v, prev] of [["tDc","nDc",s.dc||0, lastTags&&lastTags.dc], ["tCh","nCh",s.cheat||0, lastTags&&lastTags.cheat]]) {
+    const b = $(el);
+    if (v > 0) { $(num).textContent = v; if (b.style.display !== "inline-flex") b.style.display = "inline-flex"; }
+    else b.style.display = "none";
+    if (lastTags && v > prev) b.animate([{transform:"skewX(-14deg) scale(1.6)", filter:"brightness(2)"},{transform:"skewX(-14deg) scale(1)", filter:"none"}], {duration:600, easing:"cubic-bezier(.2,1.6,.4,1)"});
+  }
+  lastTags = {dc:s.dc||0, cheat:s.cheat||0};
+}
+
 let shown = null, queue = Promise.resolve(), busy = 0;
 function render(s){
-  if (showDots) [...$("dots").children].forEach((d,i)=>{ d.className = s.seq[i] || ""; });
+  if (showDots) [...$("dots").children].forEach((d,i)=>{ d.className = (s.seq[i] || "") + " " + ((s.reasons||[])[i] || ""); });
+  renderTags(s);
   if (!shown) { $("w").textContent = s.wins; $("l").textContent = s.losses; shown = {wins:s.wins, losses:s.losses}; return; }
   const dw = s.wins - shown.wins, dl = s.losses - shown.losses;
   if (!dw && !dl) return;

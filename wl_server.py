@@ -89,12 +89,22 @@ def _commit():
     save_json(STATE_FILE, state)
 
 
-def add_result(kind, source="manual"):
+REASONS = ("dc", "cheat")  # yenilgi sebepleri: baglanti kopmasi, hile
+
+
+def _entry(kind, source, reason=None):
+    e = {"r": kind, "t": datetime.now().isoformat(timespec="seconds"), "src": source}
+    if kind == "loss" and reason in REASONS:
+        e["reason"] = reason
+    return e
+
+
+def add_result(kind, source="manual", reason=None):
     with lock:
         if state["wins"] + state["losses"] >= MAX_MATCHES:
             return False
         state["wins" if kind == "win" else "losses"] += 1
-        state["history"].append({"r": kind, "t": datetime.now().isoformat(timespec="seconds"), "src": source})
+        state["history"].append(_entry(kind, source, reason))
         _commit()
         print(f"[{datetime.now():%H:%M:%S}] {kind.upper()} ({source}) -> {state['wins']}-{state['losses']}")
         return True
@@ -124,16 +134,50 @@ def set_counts(w, l, src="set"):
         if w + l > MAX_MATCHES:
             l = MAX_MATCHES - w if w <= MAX_MATCHES else 0
             w = min(w, MAX_MATCHES)
-        state.update({"wins": w, "losses": l,
-                      "history": [{"r": "win", "src": src}] * w + [{"r": "loss", "src": src}] * l})
+        # mevcut gecmisi (ve yenilgi sebeplerini) koruyarak farki uygula
+        hist = list(state["history"])
+        for kind, target in (("win", w), ("loss", l)):
+            have = sum(1 for h in hist if h["r"] == kind)
+            while have > target:  # sondan sil
+                for i in range(len(hist) - 1, -1, -1):
+                    if hist[i]["r"] == kind:
+                        del hist[i]
+                        break
+                have -= 1
+            for _ in range(target - have):
+                hist.append(_entry(kind, src))
+        state.update({"wins": w, "losses": l, "history": hist})
         _commit()
+
+
+def tag_loss(index, reason):
+    """index: gecmisteki sira (0'dan), -1 = son yenilgi. reason: dc / cheat / None (normal)."""
+    with lock:
+        hist = state["history"]
+        if index == -1:
+            idxs = [i for i, h in enumerate(hist) if h["r"] == "loss"]
+            if not idxs:
+                return False
+            index = idxs[-1]
+        if not (0 <= index < len(hist)) or hist[index]["r"] != "loss":
+            return False
+        if reason in REASONS:
+            hist[index]["reason"] = reason
+        else:
+            hist[index].pop("reason", None)
+        _commit()
+        return True
 
 
 def public_state():
     with lock:
         return {"wins": state["wins"], "losses": state["losses"], "max": MAX_MATCHES,
                 "played": state["wins"] + state["losses"],
-                "seq": [h["r"] for h in state["history"]], "updated": state["updated"]}
+                "seq": [h["r"] for h in state["history"]],
+                "reasons": [h.get("reason") for h in state["history"]],
+                "dc": sum(1 for h in state["history"] if h.get("reason") == "dc"),
+                "cheat": sum(1 for h in state["history"] if h.get("reason") == "cheat"),
+                "updated": state["updated"]}
 
 
 # ------------------------------------------------------------------ detector
@@ -473,8 +517,16 @@ class Handler(BaseHTTPRequestHandler):
             add_result("win"); detector.rearm(force=False)
             return self.send(200, public_state())
         if p == "/api/loss":
-            add_result("loss"); detector.rearm(force=False)
+            add_result("loss", reason=(q.get("reason") or [None])[0]); detector.rearm(force=False)
             return self.send(200, public_state())
+        if p == "/api/tag":
+            # GET /api/tag?reason=dc (son yenilgi)  |  POST {"index": 3, "reason": "cheat"|null}
+            if method == "POST":
+                b = self.body_json()
+                ok = tag_loss(int(b.get("index", -1)), b.get("reason"))
+            else:
+                ok = tag_loss(int((q.get("index") or ["-1"])[0]), (q.get("reason") or [None])[0])
+            return self.send(200 if ok else 409, public_state())
         if p == "/api/undo":
             undo()
             return self.send(200, public_state())

@@ -33,6 +33,14 @@
   .tpl button{position:absolute;top:2px;right:2px;padding:0 6px;font-size:11px}
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
   details summary{cursor:pointer;color:var(--gold);font-weight:600}
+  .hist{display:flex;gap:6px;flex-wrap:wrap}
+  .hist span{min-width:44px;padding:6px 6px;border-radius:6px;text-align:center;font-size:12px;font-weight:700;border:1px solid var(--line);background:#0b1022;color:var(--mut)}
+  .hist span.win{background:#123d22;border-color:var(--g);color:#bff5cb}
+  .hist span.loss{background:#3d1412;border-color:var(--r);color:#ffd0cc;cursor:pointer}
+  .hist span.loss.dc{background:#4a3208;border-color:#ffb020;color:#ffe2a8}
+  .hist span.loss.cheat{background:#33124a;border-color:#b45cff;color:#e6c8ff}
+  .hist span small{display:block;font-weight:600;font-size:10px;opacity:.85}
+  button.dc{background:#4a3208;border-color:#ffb020} button.ch{background:#33124a;border-color:#b45cff}
   .hint{color:var(--mut);font-size:12px;margin:6px 0 0}
 </style>
 </head>
@@ -55,6 +63,19 @@
       <input type="number" id="setL" min="0" max="15" placeholder="L">
       <button onclick="setCounts()">Elle ayarla</button>
     </div>
+  </div>
+
+  <div class="card">
+    <h2>Maç geçmişi · DC / Hile</h2>
+    <div class="hist" id="hist"></div>
+    <div class="row">
+      <button class="dc" onclick="tagLast('dc')">Son yenilgi: DC</button>
+      <button class="ch" onclick="tagLast('cheat')">Son yenilgi: Hile</button>
+      <button onclick="tagLast(null)">Son yenilgi: Normal</button>
+      <span style="flex:1"></span>
+      <span class="mut" id="tagSum"></span>
+    </div>
+    <p class="hint">Elinde olmayan bir sebeple kaybettiysen (internet kopması = DC, rakip hile yaptı = Hile) yenilgiyi işaretle. Geçmişte bir yenilgiye tıklayarak da Normal → DC → Hile arasında değiştirebilirsin. Overlay'de kırmızı tarafın altında gösterilir.</p>
   </div>
 
   <div class="card">
@@ -138,7 +159,26 @@ async function j(url, body){
   return r.json();
 }
 async function api(a){ renderState(await j("/api/"+a)); }
-function renderState(s){ $("sw").textContent=s.wins; $("sl").textContent=s.losses; $("played").textContent=`${s.played} / ${s.max}`; }
+const RL = {dc:"DC", cheat:"HİLE"};
+let histKey = "";
+function renderState(s){
+  $("sw").textContent=s.wins; $("sl").textContent=s.losses; $("played").textContent=`${s.played} / ${s.max}`;
+  const key = JSON.stringify([s.seq, s.reasons]);
+  if (key === histKey) return; histKey = key;
+  const rs = s.reasons || [];
+  let html = "";
+  for (let i = 0; i < s.max; i++) {
+    const r = s.seq[i], why = rs[i];
+    if (!r) { html += `<span>${i+1}</span>`; continue; }
+    if (r === "win") { html += `<span class="win">${i+1}<small>W</small></span>`; continue; }
+    html += `<span class="loss ${why||""}" title="Tıkla: Normal / DC / Hile" onclick="cycleTag(${i}, '${why||""}')">${i+1}<small>${why ? RL[why] : "L"}</small></span>`;
+  }
+  $("hist").innerHTML = html;
+  const parts = []; if (s.dc) parts.push(`${s.dc} DC`); if (s.cheat) parts.push(`${s.cheat} Hile`);
+  $("tagSum").textContent = parts.join(" · ");
+}
+async function tagLast(reason){ renderState(await j("/api/tag", {index:-1, reason})); }
+async function cycleTag(i, cur){ const next = cur === "" ? "dc" : cur === "dc" ? "cheat" : null; renderState(await j("/api/tag", {index:i, reason:next})); }
 function doReset(){
   const b=$("resetBtn");
   if (Date.now()-resetArm < 3000){ api("reset"); b.textContent="Yeni hafta (sıfırla)"; resetArm=0; return; }
